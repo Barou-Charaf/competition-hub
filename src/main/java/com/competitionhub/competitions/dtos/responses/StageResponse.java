@@ -1,0 +1,2 @@
+package com.competitionhub.competitions.dtos.responses;import com.competitionhub.competitions.entities.*;import java.time.Instant;import java.util.UUID;
+public record StageResponse(UUID id,String name,String stageType,int sequence,Instant startAt,Instant endAt,StageStatus status){public static StageResponse from(CompetitionStage s){return new StageResponse(s.getId(),s.getName(),s.getStageType(),s.getSequence(),s.getStartAt(),s.getEndAt(),s.getStatus());}}

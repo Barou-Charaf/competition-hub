@@ -1,0 +1,1 @@
+package com.competitionhub.sports.entities;public enum CompetitionFormat{ROUND_ROBIN,DOUBLE_ROUND_ROBIN,KNOCKOUT,GROUP_STAGE_AND_KNOCKOUT}

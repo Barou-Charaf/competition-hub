@@ -1,0 +1,1153 @@
+# Phase 1 Design — Identity and Multi-Tenant Foundation
+
+Status: proposed for review; no implementation has started.
+
+## 1. Scope and goals
+
+Phase 1 establishes the security boundary on which every later competition feature depends. It must allow a person to create and verify an account, authenticate safely, apply for an organization, have that application reviewed, become the first organization owner after approval, invite colleagues, and work only inside organizations to which they belong.
+
+The central invariant is:
+
+> An authenticated user may access an organization-owned object only when the backend proves an active membership and sufficient organization role for that object's owning organization. Knowing or changing an ID is never authorization.
+
+Phase 1 includes:
+
+- individual registration, email verification, login, JWT access tokens, rotating refresh sessions, and logout;
+- organization application drafts, private document upload, submission, review, request-for-information, rejection, and approval;
+- organization creation as part of approval;
+- organization membership and role management;
+- invitation creation, revocation, expiration, and single-use acceptance;
+- minimal in-app notification and audit capabilities required by approval and invitation workflows;
+- mandatory tenant-isolation and authorization tests;
+- the Phase 1 frontend flows.
+
+Phase 1 explicitly excludes competitions, participants, resources, scheduling, sports, hackathons, public competition pages, microservices, and deployment infrastructure.
+
+## 2. Major architectural decisions
+
+### 2.1 Modular monolith
+
+The backend is one Spring Boot application and one PostgreSQL database, divided into modules by business capability. Calls between modules happen through small application-facing interfaces or published domain/application events, not by controllers reaching into another module's repositories.
+
+This is preferable to microservices now because the workflows are strongly transactional, the team can develop and deploy one application, and module boundaries can still be preserved without distributed-system complexity.
+
+### 2.2 Package by module, then by layer
+
+Each module owns its domain, application services, persistence adapters, and HTTP adapters. This makes module boundaries more visible than a global `controller/service/repository` package layout.
+
+Recommended base package: `com.competitionhub`.
+
+```text
+backend/
+├── pom.xml
+└── src/
+    ├── main/
+    │   ├── java/com/competitionhub/
+    │   │   ├── CompetitionHubApplication.java
+    │   │   ├── shared/
+    │   │   │   ├── error/          # API errors, domain exception base types
+    │   │   │   ├── security/       # authenticated principal, common annotations
+    │   │   │   ├── persistence/    # base auditing/time support only
+    │   │   │   ├── web/            # pagination and HTTP utilities
+    │   │   │   └── time/           # injectable Clock
+    │   │   ├── identity/
+    │   │   │   ├── domain/
+    │   │   │   ├── application/
+    │   │   │   │   ├── command/
+    │   │   │   │   ├── query/
+    │   │   │   │   └── dto/
+    │   │   │   ├── infrastructure/
+    │   │   │   │   ├── persistence/
+    │   │   │   │   ├── security/
+    │   │   │   │   └── mail/
+    │   │   │   └── web/
+    │   │   ├── verification/
+    │   │   │   ├── domain/
+    │   │   │   ├── application/
+    │   │   │   ├── infrastructure/
+    │   │   │   │   ├── persistence/
+    │   │   │   │   └── storage/
+    │   │   │   └── web/
+    │   │   ├── organization/
+    │   │   │   ├── domain/
+    │   │   │   ├── application/
+    │   │   │   ├── infrastructure/persistence/
+    │   │   │   └── web/
+    │   │   ├── notification/       # minimal Phase 1 in-app capability
+    │   │   └── audit/              # append-only important-action records
+    │   └── resources/
+    │       ├── application.yml
+    │       ├── application-local.yml
+    │       └── db/migration/
+    └── test/
+        └── java/com/competitionhub/
+            ├── unit/
+            ├── integration/
+            └── security/
+```
+
+The `verification` module owns the application-review workflow and document access. The `organization` module owns active organizations, memberships, and invitations. Approval crosses that boundary through one application service and remains one database transaction.
+
+### 2.3 Layer responsibilities
+
+- HTTP controllers parse transport input, invoke one use case, and map the result. They contain no business rules.
+- Application services coordinate use cases, transactions, authorization guards, repositories, and events.
+- Domain objects enforce local invariants and explicit state transitions such as `submit`, `requestMoreInformation`, `approve`, and `accept`.
+- Repositories expose intention-revealing queries and never become an authorization bypass.
+- JPA entities are internal. REST requests and responses use separate DTOs.
+
+### 2.4 Identifiers and time
+
+- Use UUID primary keys generated by the application or database. They reduce predictable enumeration but are not a security mechanism.
+- Persist timestamps as PostgreSQL `timestamptz`, normalize to UTC, and expose ISO-8601 timestamps.
+- Inject `Clock` into time-sensitive services so expiry and submission tests are deterministic.
+- Add optimistic-lock `version` columns to mutable workflow records.
+
+### 2.5 Authentication token design
+
+- Access token: signed JWT, short lived (recommended 10–15 minutes), containing user ID, platform roles, verification/enabled state, issued-at, expiry, issuer, audience, and a unique token ID. It does not contain organization memberships because memberships can change before the JWT expires.
+- Refresh token: opaque cryptographically random value, stored only as a SHA-256 hash in PostgreSQL, delivered in a `Secure`, `HttpOnly`, `SameSite=Lax` cookie scoped to the auth refresh path.
+- Refresh rotation: every successful refresh revokes the old token and issues a new token in the same family. Reuse of a revoked rotated token revokes the family.
+- The access token is returned in JSON and kept in frontend memory, not local storage. Page reload uses the refresh cookie to obtain a new access token.
+- Logout revokes the current refresh session and clears the cookie. A “logout all devices” operation can be added without changing the model.
+- Passwords use BCrypt with a configurable strength. Secrets, raw tokens, and passwords are never logged.
+
+### 2.6 Email verification
+
+Email verification uses a single-use, opaque random token. Only its hash is stored. Tokens expire, resend invalidates older active tokens, and responses avoid revealing whether an email address exists. Login may be allowed before verification only if every privileged action remains blocked; the recommended simpler Phase 1 policy is to require verification before successful login.
+
+### 2.7 Documents
+
+Verification documents are not public static files and are not stored as database blobs. A `PrivateDocumentStorage` interface stores bytes in a non-public filesystem location for local development and can later use private object storage. The database stores an opaque storage key, never a client-visible filesystem path.
+
+Upload uses an allowlist of content types and extensions, verifies the detected type rather than trusting the header, applies size/count limits, generates the storage key server-side, sanitizes the display filename, and is designed to add malware scanning. Downloads stream through an authorized controller with `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`.
+
+### 2.8 Events, audit, and notifications
+
+Approval must atomically create the organization and owner membership. The same transaction also inserts an append-only audit record and an in-app notification. Email delivery is triggered after commit and must not make approval roll back if the mail provider is unavailable. A small transactional outbox is preferable when reliable external email is implemented; synchronous email inside the database transaction is not.
+
+## 3. Frontend folder structure
+
+```text
+frontend/
+├── package.json
+├── vite.config.ts
+├── tailwind.config.ts
+└── src/
+    ├── app/
+    │   ├── App.tsx
+    │   ├── router.tsx
+    │   ├── queryClient.ts
+    │   └── providers/
+    ├── routes/
+    │   ├── public-routes.tsx
+    │   ├── auth-routes.tsx
+    │   ├── platform-routes.tsx
+    │   └── organization-routes.tsx
+    ├── features/
+    │   ├── auth/
+    │   │   ├── api/
+    │   │   ├── components/
+    │   │   ├── hooks/
+    │   │   ├── pages/
+    │   │   ├── schemas/
+    │   │   └── types.ts
+    │   ├── organization-applications/
+    │   ├── platform-review/
+    │   ├── organizations/
+    │   ├── memberships/
+    │   ├── invitations/
+    │   └── notifications/
+    ├── components/
+    │   ├── layout/        # AppShell, Sidebar, Topbar
+    │   ├── feedback/      # LoadingState, ErrorState, EmptyState
+    │   ├── forms/         # reusable primitives, not feature rules
+    │   └── data-display/  # DataTable, StatusBadge, PageHeader
+    ├── lib/
+    │   ├── api-client.ts
+    │   ├── api-error.ts
+    │   ├── auth-session.ts
+    │   └── query-keys.ts
+    ├── hooks/
+    ├── types/
+    ├── styles/
+    └── test/
+```
+
+TanStack Query owns server state. React Hook Form plus schema validation handles forms. A small auth/session provider holds the in-memory access token and current-user summary; organizations, applications, invitations, and memberships remain query data. Route guards improve UX but are never treated as authorization.
+
+## 4. Phase 1 relationship model
+
+```text
+User 1 ─── * UserPlatformRole
+User 1 ─── * EmailVerificationToken
+User 1 ─── * RefreshSession
+
+User 1 ─── * OrganizationApplication (applicant)
+User 0..1 ─ * OrganizationApplication (reviewer)
+OrganizationApplication 1 ─── * OrganizationApplicationDocument
+OrganizationApplication 1 ─── * ApplicationReviewEntry
+OrganizationApplication 0..1 ─── 1 Organization (created by approval)
+
+User * ─── * Organization through OrganizationMembership
+Organization 1 ─── * OrganizationMembership
+User 1 ─── * OrganizationMembership
+
+Organization 1 ─── * OrganizationInvitation
+User 1 ─── * OrganizationInvitation (invitedBy)
+OrganizationInvitation 0..1 ─── 1 User (acceptedBy)
+
+User 1 ─── * Notification
+User 1 ─── * AuditLog (actor)
+Organization 0..1 ─── * AuditLog
+```
+
+The application-to-organization relationship is optional until approval and one-to-one afterward. It provides an additional database defense against duplicate approval. `OrganizationMembership` is the only source of organization access; `User` has no `organizationId`.
+
+Supporting entities needed by Phase 1 are `UserPlatformRole`, `EmailVerificationToken`, `RefreshSession`, `ApplicationReviewEntry`, `Notification`, and `AuditLog`. They are not substitutes for the six primary business entities; they support security and traceability requirements.
+
+## 5. Primary entity design
+
+### 5.1 User
+
+`User` represents a global human identity independent of any tenant.
+
+Suggested fields:
+
+- `id: UUID`
+- `name: String`
+- `email: String` — canonicalized and case-insensitively unique
+- `passwordHash: String`
+- `emailVerified: boolean`
+- `enabled: boolean`
+- `createdAt`, `updatedAt: Instant`
+- `version: long`
+
+Relationships:
+
+- has zero or more platform roles;
+- applies for zero or more organizations;
+- has zero or more organization memberships;
+- may create invitations and review applications when authorized;
+- has refresh sessions and notifications.
+
+Rules:
+
+- email is normalized by trimming and lowercasing before comparison and storage;
+- password hashes never appear in DTOs, logs, or equality methods;
+- disabling a user blocks token refresh and authenticated requests; existing short-lived access tokens are rejected by a user-status check for sensitive operations;
+- changing an email in a future phase must re-verify it;
+- deleting a membership never deletes the user.
+
+### 5.2 OrganizationApplication
+
+This is a request to create a verified tenant; it is not an organization.
+
+Suggested fields:
+
+- `id: UUID`
+- `applicantUserId: UUID`
+- `proposedName`, `organizationType`, `description`
+- `registrationNumber: nullable String`
+- `officialEmail`, `phone`, `address`, `city`
+- `website: nullable String`
+- `status: DRAFT | PENDING_REVIEW | NEEDS_MORE_INFORMATION | APPROVED | REJECTED`
+- `submittedAt`, `reviewedAt: nullable Instant`
+- `reviewedByUserId: nullable UUID`
+- `rejectionReason: nullable String`
+- `reviewMessage: nullable String`
+- `approvedOrganizationId: nullable UUID`
+- `createdAt`, `updatedAt`, `version`
+
+State transitions:
+
+```text
+DRAFT ──submit──> PENDING_REVIEW
+PENDING_REVIEW ──request information──> NEEDS_MORE_INFORMATION
+NEEDS_MORE_INFORMATION ──edit + submit──> PENDING_REVIEW
+PENDING_REVIEW ──approve──> APPROVED
+PENDING_REVIEW ──reject──> REJECTED
+```
+
+`APPROVED` and `REJECTED` are terminal in Phase 1. Rejected applicants create a new application if they wish to try again. Request-more-information preserves review history and is not a rejection.
+
+Important rules:
+
+- only the applicant can read or edit their draft/application, except platform reviewers;
+- applicant fields and documents are editable only in `DRAFT` or `NEEDS_MORE_INFORMATION`;
+- submission validates required fields and current document requirements;
+- approval/rejection/request-information is legal only from `PENDING_REVIEW`;
+- `reviewedBy`, timestamps, status, and approval linkage are server-controlled and absent from applicant request DTOs;
+- duplicate active applications for the same applicant and normalized proposed identity should be prevented by business checks, without permanently preventing legitimate future applications;
+- review actions are appended to history rather than overwriting all context.
+
+### 5.3 OrganizationApplicationDocument
+
+This represents metadata for a private verification file owned by one application.
+
+Suggested fields:
+
+- `id: UUID`
+- `applicationId: UUID`
+- `documentType: String/enum`
+- `storageKey: String` — opaque and internal
+- `originalFilename: String`
+- `contentType: String`
+- `sizeBytes: long`
+- `checksumSha256: String`
+- `verificationStatus: UPLOADED | ACCEPTED | REJECTED`
+- `uploadedAt: Instant`
+- `version: long`
+
+Rules:
+
+- applicant may upload/delete only while the application is editable;
+- applicant and authorized platform reviewers may download; nobody else may;
+- application JSON responses expose safe metadata and a document ID, never `storageKey`;
+- replacement creates a new document record or explicit version rather than silently pointing old metadata at new bytes;
+- if database persistence fails after file upload, cleanup is attempted; periodic orphan cleanup covers failures that cross storage/database boundaries;
+- required document types are supplied by a policy component keyed by organization type, not scattered hardcoded controller conditions.
+
+### 5.4 Organization
+
+This is an approved tenant/workspace.
+
+Suggested fields:
+
+- `id: UUID`
+- `sourceApplicationId: UUID` — unique and immutable
+- `name`, `slug`, `description`, `organizationType`
+- `logoUrl: nullable String`
+- `email`, `phone`, `address`, `city`, `website: nullable String`
+- `status: ACTIVE | SUSPENDED | BLOCKED | CLOSED`
+- `createdAt`, `updatedAt`, `version`
+
+Rules:
+
+- only application approval creates an organization in Phase 1;
+- the slug is normalized, globally unique, server-generated, and collision-safe (`atlas-club`, `atlas-club-2`);
+- organization status gates workspace operations. A suspended/blocked organization remains visible to its members with a restricted status response but cannot mutate tenant data;
+- profile updates are allowlisted through DTO fields; clients cannot modify status, source application, or ownership via mass assignment;
+- platform admin status powers do not grant ordinary organization content-management rights.
+
+### 5.5 OrganizationMembership
+
+This join entity grants one user a role in one organization.
+
+Suggested fields:
+
+- `id: UUID`
+- `userId`, `organizationId: UUID`
+- `role: ORGANIZATION_OWNER | ORGANIZATION_ADMIN | COMPETITION_MANAGER | STAFF`
+- `status: ACTIVE | SUSPENDED`
+- `joinedAt: Instant`
+- `invitedByUserId: nullable UUID`
+- `version: long`
+
+Rules:
+
+- unique `(user_id, organization_id)`;
+- only active memberships authorize access;
+- approval creates the initial active owner membership;
+- invitation acceptance cannot create `ORGANIZATION_OWNER`; ownership transfer is a separate future business operation;
+- an owner may assign roles allowed by policy, but the last active owner cannot be demoted, suspended, or removed;
+- admins cannot promote anyone to owner, change an owner, or grant a role equal to or above their own authority;
+- users cannot elevate their own role;
+- membership removal preserves audit/history and the global user. The initial implementation can represent removal as a terminal status if historical membership reporting is required; otherwise a deletion plus audit record is acceptable. Recommended: use `REMOVED` in the status enum and soft-remove.
+
+### 5.6 OrganizationInvitation
+
+This is a time-limited offer to create a membership for one normalized email address.
+
+Suggested fields:
+
+- `id: UUID`
+- `organizationId: UUID`
+- `email: String`
+- `targetRole: ORGANIZATION_ADMIN | COMPETITION_MANAGER | STAFF`
+- `tokenHash: String`
+- `status: PENDING | ACCEPTED | EXPIRED | REVOKED`
+- `invitedByUserId: UUID`
+- `acceptedByUserId: nullable UUID`
+- `createdAt`, `expiresAt`, `acceptedAt: nullable Instant`
+- `version: long`
+
+Rules:
+
+- raw tokens are sent once and never stored;
+- invitations are scoped to exactly one organization and email;
+- only a verified, authenticated user whose normalized email matches may accept;
+- acceptance is single-use, before expiry, and for an active organization;
+- no invitation is issued when an active membership already exists;
+- at most one pending invitation for the same organization/email should exist; resend can revoke and replace the previous one;
+- authorization policy controls which inviter may assign which target role;
+- reading an invitation by token returns only a limited preview and must not reveal private tenant data.
+
+## 6. Platform roles versus organization roles
+
+Platform and organization authority are separate dimensions.
+
+| Dimension | Scope | Stored as | Examples | Does not imply |
+|---|---|---|---|---|
+| Platform role | Entire SaaS control plane | `user_platform_roles` | `PLATFORM_ADMIN` | Membership or management rights inside an organization |
+| Organization role | One tenant only | `organization_memberships.role` | owner, admin, competition manager, staff | Platform review rights or rights in another tenant |
+
+`PLATFORM_ADMIN` may review applications, read protected application documents for that review, and suspend tenants. It does not automatically edit an organization's profile, members, invitations, or future competitions. Emergency support access, if ever required, must be a separate, explicit, time-limited, audited feature.
+
+Role capability matrix for Phase 1:
+
+| Capability | Owner | Admin | Competition manager | Staff | Platform admin |
+|---|---:|---:|---:|---:|---:|
+| View organization workspace | yes | yes | yes | yes | no implicit access |
+| Edit organization profile | yes | yes | no | no | no |
+| List members | yes | yes | limited/read | limited/read | no |
+| Invite admin | yes | no | no | no | no |
+| Invite manager/staff | yes | yes | no | no | no |
+| Change admin role/status | yes | no | no | no | no |
+| Change manager/staff role/status | yes | yes, within policy | no | no | no |
+| Remove owner | only through future transfer/closure rules | no | no | no | no |
+| Review organization applications | no | no | no | no | yes |
+| Suspend/reactivate organization | no | no | no | no | yes |
+
+Method-level policies should use named authorization methods such as `canManageMembers(authentication, organizationId)` rather than brittle inline role strings.
+
+## 7. Tenant isolation design
+
+Tenant isolation is enforced in several layers, with the service/repository query as the decisive boundary.
+
+1. Authentication establishes only the current global user and platform roles.
+2. The application service resolves the requested organization and checks its status.
+3. `OrganizationAuthorizationService` loads an active membership for `(currentUserId, organizationId)` and verifies the required capability.
+4. Organization-owned data is fetched using tenant-scoped repository methods such as `findByIdAndOrganizationId`, never a global `findById` followed by a hopeful controller check.
+5. Child resource operations derive or verify the tenant from the stored parent. A future `/competitions/{competitionId}` request loads the competition and checks its actual `organization_id`; it never trusts a client-supplied organization ID.
+6. Writes set `organization_id` from the authorized server-side context, not from an unrestricted request field.
+7. Response DTOs expose only data allowed for that caller.
+8. Every endpoint has negative integration tests using two organizations and users with different roles.
+
+Recommended repository patterns:
+
+```text
+OrganizationMembershipRepository.findActiveByUserIdAndOrganizationId(userId, organizationId)
+OrganizationInvitationRepository.findByIdAndOrganizationId(invitationId, organizationId)
+OrganizationApplicationRepository.findByIdAndApplicantUserId(applicationId, userId)
+```
+
+Rules for direct-ID endpoints:
+
+- If a caller is authenticated but not entitled to know whether a cross-tenant object exists, return `404` to reduce enumeration. Return `403` where the resource is already known and the distinction is useful. Apply this consistently.
+- Never accept a tenant ID from a JWT claim as permanent membership truth; membership can be revoked.
+- Never use the frontend's selected organization as proof of access.
+- Never give platform admin an implicit repository-wide bypass.
+- Avoid a mutable global `TenantContext` as the only protection. Explicit organization-scoped queries are easier to review and test for this multi-membership model.
+
+Later modules must follow the same ownership path: `resource -> owning aggregate -> organization_id`. Frequently accessed tenant-owned tables should contain a direct, immutable `organization_id` where this improves safe queries and indexing, while foreign keys or service invariants prevent mismatches.
+
+## 8. Phase 1 REST endpoints
+
+All JSON endpoints use the common error shape:
+
+```json
+{
+  "timestamp": "2026-08-29T20:00:00Z",
+  "status": 409,
+  "code": "APPLICATION_ALREADY_REVIEWED",
+  "message": "This application has already been reviewed.",
+  "details": []
+}
+```
+
+Collections are paginated with bounded `page`/`size` and allowlisted sort fields. Responses never include entity objects directly.
+
+### 8.1 Authentication and current user
+
+#### `POST /api/auth/register`
+
+- Caller: anonymous individual.
+- Why: create a global user before participating or applying for an organization.
+- Authorization: public, rate-limited.
+- Request: `{ name, email, password }`.
+- Response: `201` with `{ userId, name, maskedEmail, emailVerified: false }`; verification mail is queued after commit.
+- Validations: normalized valid email; name length; password length and compromised/common-password policy; no server-controlled fields.
+- Edge cases: duplicate email returns a generic `409 EMAIL_ALREADY_REGISTERED`; mail failure does not delete the account and resend remains available; concurrent duplicate registration is stopped by the unique database constraint.
+
+#### `POST /api/auth/email-verification/confirm`
+
+- Caller: user following the email link.
+- Why: prove control of the registered email.
+- Authorization: public possession of a single-use token; rate-limited.
+- Request: `{ token }`.
+- Response: `204`.
+- Validations: token hash exists, is unconsumed, unexpired, and belongs to an enabled user.
+- Edge cases: expired/invalid tokens return a generic error; repeated confirmation is idempotent if the account is already verified but must not expose another account.
+
+#### `POST /api/auth/email-verification/resend`
+
+- Caller: anonymous or unverified user.
+- Why: recover from an expired or missing verification email.
+- Authorization: public, strict per-IP and per-email throttling.
+- Request: `{ email }`.
+- Response: `202` with a generic message regardless of account existence.
+- Validations: email syntax only at the transport layer.
+- Edge cases: verified, unknown, or disabled users receive the same public response; older active tokens are invalidated when a new token is issued.
+
+#### `POST /api/auth/login`
+
+- Caller: registered user.
+- Why: authenticate and obtain a short-lived access token plus refresh session.
+- Authorization: public, rate-limited and monitored.
+- Request: `{ email, password }`.
+- Response: `200` with `{ accessToken, tokenType: "Bearer", expiresIn, user: CurrentUserResponse }` and a refresh cookie.
+- Validations: canonical email, password present.
+- Edge cases: unknown email and wrong password share `401 INVALID_CREDENTIALS`; unverified and disabled users receive appropriate non-secret status errors; successful login may revoke or retain other device sessions according to policy (recommended: retain).
+
+#### `POST /api/auth/refresh`
+
+- Caller: browser with refresh cookie.
+- Why: rotate the refresh token and obtain a new short-lived access token without re-entering a password.
+- Authorization: valid refresh token plus allowed Origin; no access JWT required.
+- Request: no JSON body.
+- Response: `200` with a new access token and rotated refresh cookie.
+- Validations: hash, expiry, revocation, token family, user enabled/verified.
+- Edge cases: concurrent refresh attempts allow only one rotation; reuse revokes the family and returns `401 REFRESH_TOKEN_REUSED`; absent/expired cookie returns `401`.
+
+#### `POST /api/auth/logout`
+
+- Caller: current browser session.
+- Why: revoke the current refresh session and clear the cookie.
+- Authorization: refresh cookie; valid access JWT is optional so expired sessions can still log out.
+- Request: none.
+- Response: idempotent `204` and expired cookie.
+- Validations: none exposed.
+- Edge cases: missing/already revoked token still returns `204`; it does not revoke other devices.
+
+#### `GET /api/me`
+
+- Caller: authenticated user.
+- Why: bootstrap the frontend with identity, platform roles, and verification state.
+- Authorization: valid access JWT and enabled user.
+- Request: none.
+- Response: `{ id, name, email, emailVerified, platformRoles }`.
+- Validations: none.
+- Edge cases: membership lists are not embedded; the organization workspace query owns that data.
+
+### 8.2 Applicant organization-application endpoints
+
+#### `POST /api/organization-applications`
+
+- Caller: verified authenticated user.
+- Why: create a draft container before uploading documents.
+- Authorization: authenticated applicant.
+- Request: organization information fields only.
+- Response: `201 OrganizationApplicationResponse` with `DRAFT` status.
+- Validations: field lengths/formats, valid organization type, safe URL, normalized official email; reject server-controlled review/status fields.
+- Edge cases: rate-limit creation; reject a duplicate pending/editable application representing the same proposed organization; do not create an `Organization`.
+
+#### `GET /api/me/organization-applications`
+
+- Caller: authenticated applicant.
+- Why: show all their drafts and review statuses.
+- Authorization: authenticated; query is always filtered by current user ID.
+- Request: pagination and status filter.
+- Response: paginated safe summaries.
+- Validations: allowlisted status/sort.
+- Edge cases: empty state; never accept another applicant's user ID.
+
+#### `GET /api/organization-applications/{applicationId}`
+
+- Caller: owning applicant.
+- Why: resume a draft or inspect status and review messages.
+- Authorization: `application.applicant_user_id == currentUserId`.
+- Request: path ID.
+- Response: detailed applicant DTO plus safe document metadata and review history intended for the applicant.
+- Validations: valid UUID.
+- Edge cases: another user's ID returns `404`; reviewer-internal notes, storage keys, and reviewer-sensitive metadata are excluded.
+
+#### `PATCH /api/organization-applications/{applicationId}`
+
+- Caller: owning applicant.
+- Why: edit a draft or respond to a request for more information.
+- Authorization: owner of application.
+- Request: allowlisted mutable organization information, optionally including `version`/`If-Match`.
+- Response: updated application DTO.
+- Validations: same field validation as creation; editable status only.
+- Edge cases: `PENDING_REVIEW`, `APPROVED`, and `REJECTED` return `409 INVALID_APPLICATION_STATE`; stale version returns `409 CONCURRENT_MODIFICATION`.
+
+#### `POST /api/organization-applications/{applicationId}/documents`
+
+- Caller: owning applicant.
+- Why: upload private evidence separately from application JSON.
+- Authorization: application owner and editable status.
+- Request: `multipart/form-data` with `documentType` and one file.
+- Response: `201` with safe `{ id, documentType, originalFilename, contentType, sizeBytes, verificationStatus, uploadedAt }`.
+- Validations: required/allowed document type, size/count limits, actual media type, non-empty content, safe filename, checksum.
+- Edge cases: duplicate type follows explicit replace/additional-document policy; storage/database partial failure cleanup; malicious files are rejected/quarantined.
+
+#### `GET /api/organization-applications/{applicationId}/documents/{documentId}/content`
+
+- Caller: owning applicant.
+- Why: let the applicant verify the uploaded file.
+- Authorization: application owner; document must belong to that application.
+- Request: IDs.
+- Response: streamed attachment.
+- Validations: ownership and parent-child relationship.
+- Edge cases: cross-application document ID returns `404`; no internal storage location is disclosed; safe headers prevent inline script execution.
+
+#### `DELETE /api/organization-applications/{applicationId}/documents/{documentId}`
+
+- Caller: owning applicant.
+- Why: remove an incorrect document before resubmission.
+- Authorization: application owner and editable status.
+- Request: IDs.
+- Response: `204`.
+- Validations: document belongs to application.
+- Edge cases: deleting a required document is allowed while draft but prevents submission; storage deletion is retried if necessary.
+
+#### `POST /api/organization-applications/{applicationId}/submit`
+
+- Caller: owning applicant.
+- Why: explicitly request review after data and documents are ready.
+- Authorization: application owner.
+- Request: optional `{ expectedVersion }`.
+- Response: updated DTO with `PENDING_REVIEW` and `submittedAt`.
+- Validations: state is `DRAFT` or `NEEDS_MORE_INFORMATION`; all required fields/documents satisfy the current policy.
+- Edge cases: duplicate submit is rejected or safely returns current pending state; concurrent editing is detected; prior review message remains in history.
+
+### 8.3 Platform review endpoints
+
+#### `GET /api/platform/organization-applications`
+
+- Caller: platform reviewer.
+- Why: operate the application review queue.
+- Authorization: `PLATFORM_ADMIN` only.
+- Request: pagination; filters for status, type, submitted date, and safe search.
+- Response: paginated review summaries.
+- Validations: bounded page size, allowlisted filters/sorts.
+- Edge cases: searches avoid leaking raw document information; default ordering prioritizes oldest pending submissions.
+
+#### `GET /api/platform/organization-applications/{applicationId}`
+
+- Caller: platform reviewer.
+- Why: inspect complete application data and review history before making a decision.
+- Authorization: `PLATFORM_ADMIN` only.
+- Request: ID.
+- Response: reviewer DTO with applicant summary, document metadata, and action history.
+- Validations: ID.
+- Edge cases: no password, refresh/session, or unrelated user information is included.
+
+#### `GET /api/platform/organization-applications/{applicationId}/documents/{documentId}/content`
+
+- Caller: platform reviewer.
+- Why: securely inspect evidence required for review.
+- Authorization: `PLATFORM_ADMIN`; audit the access; document must belong to application.
+- Request: IDs.
+- Response: streamed attachment with safe headers.
+- Validations: parent-child relation and document state.
+- Edge cases: never expose storage key; rate/size safeguards; document access is included in security audit.
+
+#### `POST /api/platform/organization-applications/{applicationId}/request-information`
+
+- Caller: platform reviewer.
+- Why: return an incomplete application for correction without rejecting it.
+- Authorization: `PLATFORM_ADMIN`.
+- Request: `{ message, requestedItems[]?, expectedVersion }`.
+- Response: application with `NEEDS_MORE_INFORMATION`.
+- Validations: non-blank actionable message; current state `PENDING_REVIEW`.
+- Edge cases: concurrent review returns `409 APPLICATION_ALREADY_REVIEWED`; actor/time/action are recorded; applicant is notified.
+
+#### `POST /api/platform/organization-applications/{applicationId}/reject`
+
+- Caller: platform reviewer.
+- Why: make an explicit, traceable negative decision while preserving the application.
+- Authorization: `PLATFORM_ADMIN`.
+- Request: `{ reason, expectedVersion }`.
+- Response: application with terminal `REJECTED` state.
+- Validations: non-blank reason; current state `PENDING_REVIEW`.
+- Edge cases: cannot reject twice or reject an approved application; audit and applicant notification are created.
+
+#### `POST /api/platform/organization-applications/{applicationId}/approve`
+
+- Caller: platform reviewer.
+- Why: atomically convert a verified application into an active tenant and initial owner membership.
+- Authorization: `PLATFORM_ADMIN`.
+- Request: `{ expectedVersion }`; no client-supplied owner or organization status.
+- Response: `201` with `{ application, organization, ownerMembership }` safe summaries.
+- Validations: `PENDING_REVIEW`, applicant enabled and verified, required data/documents valid, no prior organization linkage, unique slug/name policy.
+- Edge cases: two admins approving concurrently; slug collision; applicant already has membership elsewhere is allowed; any database failure rolls back the full approval; email failure occurs after commit and does not roll back.
+
+### 8.4 Organization workspace and membership endpoints
+
+#### `GET /api/organizations`
+
+- Caller: authenticated user.
+- Why: list workspaces available to the user and support organization switching.
+- Authorization: current user only.
+- Request: pagination or a reasonably bounded full list for Phase 1.
+- Response: active/suspended membership workspace summaries including caller's role and organization status.
+- Validations: no client user ID.
+- Edge cases: no memberships; suspended membership omitted or clearly labeled according to UX policy.
+
+#### `GET /api/organizations/{organizationId}`
+
+- Caller: organization member.
+- Why: load workspace/profile information.
+- Authorization: active membership in this organization.
+- Request: organization ID.
+- Response: organization profile plus caller capability summary.
+- Validations: tenant membership and status.
+- Edge cases: cross-tenant access returns `404`; suspended organizations are read-only with explicit status.
+
+#### `PATCH /api/organizations/{organizationId}`
+
+- Caller: owner or admin.
+- Why: update operational profile data.
+- Authorization: active owner/admin membership.
+- Request: allowlisted profile fields plus expected version.
+- Response: updated profile.
+- Validations: formats/lengths; slug, status, source application, and IDs are not writable.
+- Edge cases: blocked/suspended tenant cannot be changed here; cross-tenant/stale update rejected and audited.
+
+#### `GET /api/organizations/{organizationId}/members`
+
+- Caller: active organization member; full management details restricted to owner/admin.
+- Why: show the tenant's team and power the member-management screen.
+- Authorization: active membership; response fields vary by capability.
+- Request: pagination, role/status/search filters.
+- Response: paginated member summaries.
+- Validations: allowlisted filters/sort.
+- Edge cases: do not expose security/session data; cross-tenant query is scoped by organization ID.
+
+#### `PATCH /api/organizations/{organizationId}/members/{membershipId}`
+
+- Caller: owner or admin within delegated policy.
+- Why: explicitly change an organization role or membership status.
+- Authorization: capability check based on actor role, target role, requested role, and same organization.
+- Request: `{ role?, status?, expectedVersion }`.
+- Response: updated member summary.
+- Validations: target belongs to organization; no self-elevation; admin cannot modify owner/admin; owner role cannot be assigned through this generic endpoint in Phase 1; at least one active owner remains.
+- Edge cases: cross-tenant membership ID, simultaneous last-owner changes, stale version, disabled target user, suspended organization.
+
+#### `DELETE /api/organizations/{organizationId}/members/{membershipId}`
+
+- Caller: owner or authorized admin.
+- Why: remove tenant access without deleting the global identity.
+- Authorization: role hierarchy and same-tenant check.
+- Request: IDs and optionally expected version.
+- Response: `204` after soft-removal.
+- Validations: target belongs to tenant; cannot remove last owner; admin cannot remove owner/admin; policy for removing oneself is explicit (recommended: non-owner may leave via a future dedicated endpoint, not this admin operation).
+- Edge cases: already removed is idempotent or `409` consistently; active refresh JWT does not grant membership because authorization reloads membership.
+
+### 8.5 Invitation endpoints
+
+#### `POST /api/organizations/{organizationId}/invitations`
+
+- Caller: owner or admin.
+- Why: invite a person into one tenant with a controlled initial role.
+- Authorization: active owner/admin; target-role policy applied.
+- Request: `{ email, targetRole }`.
+- Response: `201` invitation summary without raw token; email is queued after commit.
+- Validations: valid normalized email, allowed target role, active tenant, no active membership, no duplicate pending invitation.
+- Edge cases: owner may invite admin/manager/staff; admin may invite manager/staff; mail failure leaves a resend/retry path; token is never returned in production logs or list responses.
+
+#### `GET /api/organizations/{organizationId}/invitations`
+
+- Caller: owner or admin.
+- Why: manage pending, accepted, expired, and revoked invitations.
+- Authorization: active owner/admin membership.
+- Request: pagination and status filter.
+- Response: invitation metadata excluding token hash.
+- Validations: tenant-scoped query.
+- Edge cases: lazily or periodically mark expired invitations; never leak other tenants' invites.
+
+#### `DELETE /api/organizations/{organizationId}/invitations/{invitationId}`
+
+- Caller: owner or admin within role policy.
+- Why: revoke an unused invitation.
+- Authorization: same-tenant management capability.
+- Request: IDs and optional expected version.
+- Response: `204`.
+- Validations: invitation belongs to organization and is pending.
+- Edge cases: accepted invitation cannot be revoked; already revoked can return idempotent `204`; concurrent acceptance/revocation is serialized by locking/versioning.
+
+#### `GET /api/invitations/{token}`
+
+- Caller: invitation recipient, possibly before login.
+- Why: show a minimal invitation landing page and whether login/registration is needed.
+- Authorization: possession of token; rate-limited.
+- Request: raw token in path (frontend must avoid third-party analytics/referrer leakage on this page).
+- Response: limited `{ organizationName, targetRole, maskedEmail, expiresAt, status }`.
+- Validations: valid hash and not revoked; response remains minimal.
+- Edge cases: invalid/expired token has a generic result; token must be redacted from request logs. A body-based preview endpoint is more leak-resistant and may be chosen during implementation.
+
+#### `POST /api/invitations/{token}/accept`
+
+- Caller: authenticated, verified recipient.
+- Why: consume the offer and create exactly one membership.
+- Authorization: valid JWT plus token possession and normalized email match.
+- Request: token in path and optional expected version; no user ID or role in body.
+- Response: `201` with organization and new membership summary.
+- Validations: pending/unexpired invitation, active organization, email match, allowed role, no existing membership.
+- Edge cases: double-click/concurrent acceptance; existing removed membership may be reactivated according to explicit policy (recommended: reactivate only after manager review, so return conflict in Phase 1); membership unique constraint is the final defense; acceptance and membership creation occur in one transaction.
+
+### 8.6 Platform organization administration
+
+These endpoints are included because Phase 1 defines platform administration and tenant status must be enforceable from the beginning.
+
+#### `GET /api/platform/organizations`
+
+- Caller: platform admin.
+- Why: inspect approved tenant status for abuse/security administration.
+- Authorization: `PLATFORM_ADMIN`.
+- Request: paginated status/type/search filters.
+- Response: platform-level organization summaries, not private workspace content.
+- Validations: bounded filters.
+- Edge cases: platform visibility does not imply organization membership.
+
+#### `POST /api/platform/organizations/{organizationId}/suspend`
+
+- Caller: platform admin.
+- Why: block tenant mutations in response to abuse/security concerns.
+- Authorization: `PLATFORM_ADMIN`.
+- Request: `{ reason, expectedVersion }`.
+- Response: organization status summary.
+- Validations: non-blank reason; valid transition from `ACTIVE`.
+- Edge cases: repeated/concurrent action, audit required, active members immediately fail subsequent mutation checks.
+
+#### `POST /api/platform/organizations/{organizationId}/reactivate`
+
+- Caller: platform admin.
+- Why: restore a suspended tenant after review.
+- Authorization: `PLATFORM_ADMIN`.
+- Request: `{ reason, expectedVersion }`.
+- Response: organization status summary.
+- Validations: valid transition from `SUSPENDED`.
+- Edge cases: `BLOCKED`/`CLOSED` require distinct future workflows and cannot be bypassed.
+
+## 9. DTO design
+
+DTOs are use-case specific, not generic entity mirrors.
+
+Examples:
+
+- `RegisterUserRequest`, `LoginRequest`, `TokenResponse`, `CurrentUserResponse`
+- `CreateOrganizationApplicationRequest`, `UpdateOrganizationApplicationRequest`, `ApplicantApplicationResponse`, `ApplicationSummaryResponse`
+- `PlatformApplicationDetailResponse`, `RequestInformationRequest`, `RejectApplicationRequest`, `ApproveApplicationRequest`
+- `OrganizationWorkspaceResponse`, `UpdateOrganizationRequest`
+- `MembershipResponse`, `UpdateMembershipRequest`
+- `CreateInvitationRequest`, `InvitationResponse`, `InvitationPreviewResponse`, `AcceptInvitationResponse`
+
+Sensitive fields absent from all outward DTOs include password hashes, token hashes, JWT signing data, internal storage keys, internal reviewer notes not meant for applicants, and unrestricted JPA relationships. Update DTOs enumerate mutable fields, preventing mass assignment.
+
+## 10. PostgreSQL schema, constraints, and indexes
+
+PostgreSQL migrations are explicit and versioned with Flyway. The table outline below is logical; exact names may be adjusted consistently during implementation.
+
+### `users`
+
+- PK: `id uuid`
+- columns: `name`, `email`, `password_hash`, `email_verified`, `enabled`, `created_at`, `updated_at`, `version`
+- constraints: non-blank/length checks where practical; unique case-insensitive email using `citext` or unique index on `lower(email)`
+- indexes: unique normalized email; optional `(enabled)` only if admin queries justify it
+
+### `user_platform_roles`
+
+- PK/unique: `(user_id, role)`
+- FK: `user_id -> users(id) ON DELETE CASCADE`
+- check/enum: supported platform roles
+- index: `(role, user_id)` for admin authorization/lookups
+
+### `email_verification_tokens`
+
+- PK: `id uuid`
+- FK: `user_id -> users(id)`
+- columns: `token_hash`, `expires_at`, `consumed_at`, `created_at`
+- constraints: unique `token_hash`
+- indexes: `(user_id, consumed_at)`, `expires_at`
+
+### `refresh_sessions`
+
+- PK: `id uuid`
+- FK: `user_id -> users(id)`
+- columns: `family_id`, `token_hash`, `expires_at`, `revoked_at`, `replaced_by_id`, `created_at`, `last_used_at`, optional `user_agent_hash`/`ip_prefix`
+- constraints: unique `token_hash`; self-FK for replacement; expiry after creation
+- indexes: `(user_id, revoked_at)`, `(family_id)`, `expires_at`
+
+### `organization_applications`
+
+- PK: `id uuid`
+- FKs: `applicant_user_id`, nullable `reviewed_by_user_id` -> users; nullable unique `approved_organization_id` -> organizations (added with migration ordering that avoids circular creation issues)
+- columns: proposed organization data, status, submitted/review timestamps, rejection/review fields, audit timestamps, version
+- constraints: status enum/check; state-dependent checks where robust, e.g. approval requires reviewer/time/organization; reject requires reason; sensible field lengths
+- indexes: `(status, submitted_at)`, `(applicant_user_id, created_at desc)`, normalized proposed name/registration number where useful
+- optional partial unique index: one editable/reviewable application per applicant and normalized proposed name for statuses `DRAFT`, `PENDING_REVIEW`, `NEEDS_MORE_INFORMATION`
+
+### `organization_application_documents`
+
+- PK: `id uuid`
+- FK: `application_id -> organization_applications(id)`
+- columns: type, unique storage key, filename, content type, size, checksum, verification status, uploaded time, version
+- constraints: positive bounded size; unique `storage_key`; length checks
+- indexes: `(application_id, document_type)`, `(application_id, verification_status)`
+
+### `application_review_entries`
+
+- PK: `id uuid`
+- FKs: application, actor user
+- columns: action, message/reason, created_at, metadata JSON only for truly variable requested-item detail
+- constraints: append-only at application layer; supported action check
+- indexes: `(application_id, created_at)`, `(actor_user_id, created_at)`
+
+### `organizations`
+
+- PK: `id uuid`
+- FK/unique: `source_application_id -> organization_applications(id)`
+- columns: profile, status, created/updated timestamps, version
+- constraints: unique slug, status/type checks, field lengths
+- indexes: unique `slug`, `(status, created_at)`, `(organization_type)` if platform filters justify it
+
+### `organization_memberships`
+
+- PK: `id uuid`
+- FKs: user, organization, nullable invited-by user
+- columns: role, status, joined_at, version
+- constraints: unique `(user_id, organization_id)`; role/status checks
+- indexes: `(organization_id, status, role)`, `(user_id, status)`, unique pair
+- last-owner invariant: enforced transactionally with locking/service rules; database triggers are avoided initially because they obscure domain behavior
+
+### `organization_invitations`
+
+- PK: `id uuid`
+- FKs: organization, invited-by user, nullable accepted-by user
+- columns: normalized email, target role, token hash, status, timestamps, version
+- constraints: unique token hash; expiry after creation; accepted state requires accepted-by/accepted-at; target role cannot be owner
+- indexes: `(organization_id, status, created_at)`, `(email, status)`, `expires_at`
+- partial unique: one `PENDING` invitation per `(organization_id, lower(email))`
+
+### `notifications`
+
+- PK: `id uuid`; FK user
+- columns: type, title, message, read_at, related entity type/ID, created_at
+- indexes: `(user_id, read_at, created_at desc)`
+
+### `audit_logs`
+
+- PK: `id uuid`; nullable FK organization; FK actor user where applicable
+- columns: action, entity type/ID, timestamp, metadata JSONB with a redaction policy
+- indexes: `(organization_id, timestamp desc)`, `(actor_user_id, timestamp desc)`, `(entity_type, entity_id)`
+- application behavior: append-only; never place secrets, raw tokens, password data, or document contents in metadata
+
+### Concurrency notes
+
+- Optimistic locking handles ordinary edits.
+- Approval obtains a row lock or atomic status update on the application, then relies on unique `source_application_id` and unique approved-organization linkage as final defenses.
+- Invitation acceptance locks the invitation row; the membership unique constraint handles the final race.
+- Role updates affecting ownership lock the organization's active owner membership set or serialize on the organization row before counting owners.
+
+## 11. Transactional organization approval
+
+Business requirement: one review action must produce exactly one tenant and exactly one owner, or no state change at all.
+
+Recommended flow in one `@Transactional` application-service method:
+
+1. Load the application for update, including its version/status.
+2. Authorize the actor as `PLATFORM_ADMIN`; this does not grant organization membership.
+3. Verify `PENDING_REVIEW`, applicant enabled/verified, required fields, document policy, and no existing approved organization link.
+4. Generate a normalized unique slug. Handle a collision deterministically and retain the database unique constraint.
+5. Create `Organization` with `ACTIVE` status and immutable source application reference.
+6. Create an active `ORGANIZATION_OWNER` membership for the applicant. The unique membership constraint is a final defense.
+7. Transition the application to `APPROVED`, set reviewer/time, and link the organization.
+8. Append review-history and audit records.
+9. Insert the applicant's in-app notification.
+10. Commit once.
+11. After commit, publish/send email. A retryable outbox is added when reliable external mail delivery is implemented.
+
+If steps 4–9 fail, the transaction rolls back and the application remains pending. If two admins approve simultaneously, locking/optimistic versioning lets one commit; the other receives `409 APPLICATION_ALREADY_REVIEWED`. The endpoint does not accept owner ID, role, application status, or organization status from the client.
+
+## 12. Invitation acceptance transaction
+
+Business requirement: a token may grant only its intended verified email one membership, once.
+
+Recommended flow in one transaction:
+
+1. Hash the presented raw token before lookup; redact it from logs.
+2. Load and lock the invitation row.
+3. Authenticate the current user and reload user enabled/verified state.
+4. Verify invitation `PENDING`, current time before `expiresAt`, and organization `ACTIVE`.
+5. Compare normalized user email with invitation email using constant-time comparison where practical.
+6. Revalidate that the target role remains allowed and that the inviter did not somehow encode `OWNER`.
+7. Check no membership exists. In Phase 1, a prior removed membership produces a conflict for administrator review rather than silent reactivation.
+8. Insert the active membership using the invitation's organization and target role; no role/user/org comes from the request body.
+9. Mark invitation `ACCEPTED` with actor/time.
+10. Add audit and in-app notification records.
+11. Commit.
+
+Concurrent double acceptance is resolved by the invitation lock and membership unique constraint. An accept racing with revoke produces one winner; the other operation sees the new status and fails consistently.
+
+## 13. Phase 1 security threat model
+
+| Threat | Main controls |
+|---|---|
+| Tenant IDOR/data leakage | Active-membership authorization, tenant-scoped queries, parent-child checks, two-tenant integration tests |
+| Privilege escalation | Separate platform/organization roles, capability matrix, no client-supplied roles on acceptance/approval, hierarchy checks |
+| Mass assignment | Use-case DTOs with allowlisted fields; entities never bound from JSON |
+| Password theft | BCrypt, TLS requirement, no logging, password-policy/rate controls |
+| Credential stuffing/brute force | Login throttling, generic credential errors, monitoring, optional progressive delay |
+| JWT theft/replay | Short expiry, strict issuer/audience/signature validation, memory-only frontend storage, HTTPS/CSP |
+| Refresh-token theft/reuse | HttpOnly secure cookie, stored token hashes, rotation/family revocation, origin checks |
+| Email/token enumeration | Generic resend/login behavior where appropriate, random high-entropy tokens, rate limits |
+| Invitation theft | Token hash storage, short expiry, email match, verified account, single use, referrer/log redaction |
+| Duplicate approval/acceptance | Transactions, row/optimistic locks, state checks, unique constraints |
+| Unauthorized owner removal | Role hierarchy and locked last-owner invariant |
+| Insecure document access | Private storage, authenticated streaming, application/document relationship check, audit, type/size controls |
+| Malicious file upload | Content sniffing, allowlist, size/count caps, generated storage name, malware-scan integration point, attachment headers |
+| XSS through filenames/messages | Escape output, sanitize filenames, CSP, never render uploaded HTML inline |
+| CSRF on cookie-backed auth endpoints | SameSite cookie, Origin validation, narrow cookie path; add CSRF token if cross-site deployment requires it |
+| Application state tampering | Explicit domain transitions, server-controlled state/reviewer fields, optimistic locking |
+| Sensitive log/data exposure | Structured redaction policy; no password/token/storage key/document content; safe production errors |
+| Platform-admin overreach | No implicit tenant membership/bypass, explicit platform endpoints, audit all review/document/status actions |
+| Organization suspension bypass | Every tenant mutation checks current organization and membership status from database |
+
+Security headers should include a restrictive CSP on the frontend, HSTS in production, `X-Content-Type-Options: nosniff`, frame restrictions, and a deliberate CORS allowlist. OpenAPI documents authorization and error behavior but never includes example secrets.
+
+## 14. Frontend screens and UX
+
+### Public/authentication
+
+1. **Registration type page** — individual vs organization. “Register organization” explains that a personal account is created first and approval is required.
+2. **Individual registration** — primary action is account creation; handles field errors, duplicate email, loading, and a success state directing to verification.
+3. **Verify-email result** — success, expired token, invalid token, and resend actions.
+4. **Login** — generic credential failure, unverified-email resend path, disabled-account state.
+
+### Applicant
+
+5. **My applications** — status-first list with next action and an empty state.
+6. **Organization application wizard** — organization details, contact details, documents, review, then explicit submit. Autosave or step save uses draft updates.
+7. **Application status/detail** — timeline of submitted, information requested, resubmitted, approved/rejected; approved state links to the new workspace.
+8. **Request-more-information correction** — highlights reviewer message and required corrections without losing existing data/documents.
+
+### Platform admin
+
+9. **Review dashboard** — paginated queue, status/type/date filters, oldest-pending emphasis, loading/empty/error states.
+10. **Application review detail** — applicant and organization facts, protected document list/view/download, history, and mutually clear approve/request-info/reject actions with confirmation dialogs.
+11. **Platform organization list** — status filtering and suspend/reactivate actions with required reasons.
+
+### Organization workspace
+
+12. **Workspace selector** — organizations from current user's memberships with role/status badges.
+13. **Organization overview/settings** — read view for members; edit action for owner/admin; suspended state banner and disabled mutations.
+14. **Members page** — paginated list, role/status filters, capability-aware actions, last-owner protections surfaced in UX.
+15. **Invitations page** — create form plus pending/history list, expiry badges, revoke confirmation, and empty state.
+16. **Invitation landing/acceptance** — limited organization preview, login/register continuation, email-mismatch and expiry states, explicit accept action.
+17. **Notification center** — minimal Phase 1 approval/invitation/information-request notifications if the notification endpoints are exposed in the first increment.
+
+Every screen defines loading, empty, validation, API error, forbidden, and stale-data states. Buttons are hidden or disabled according to server-returned capabilities for good UX, but the API independently reauthorizes every action.
+
+## 15. Implementation order
+
+Each increment should be designed briefly, implemented, tested, and manually verified before moving on.
+
+1. **Project skeleton and quality baseline** — Java 17 Spring Boot/Maven, React/Vite/TypeScript, PostgreSQL/Flyway, test profiles, common API error format, OpenAPI, CI-friendly commands.
+2. **Identity persistence** — user, normalized email, password hashing, platform-role storage, seed/admin provisioning strategy.
+3. **Authentication** — register/login, JWT validation, refresh-session rotation/reuse detection, logout, security tests.
+4. **Email verification** — token lifecycle, mail port/fake adapter, confirm/resend, rate policy.
+5. **Organization application drafts** — state machine, applicant CRUD-like draft operations, explicit submission and tests.
+6. **Private documents** — storage abstraction, upload/download/delete, policy validation, access tests.
+7. **Platform review** — review queue/detail, request info/reject, review history.
+8. **Transactional approval** — organization and initial owner creation, audit/notification records, concurrency tests.
+9. **Tenant authorization foundation** — capability service, organization workspace/profile, systematic two-tenant tests.
+10. **Membership management** — hierarchy rules, last-owner safety, role/status operations.
+11. **Invitations** — secure token lifecycle, email delivery port, preview/accept/revoke, concurrency tests.
+12. **Frontend auth and applicant flows** — session bootstrap, forms, wizard, status UX.
+13. **Frontend platform review and organization workspace** — capability-aware admin/member/invitation interfaces.
+14. **Hardening and acceptance pass** — full Testcontainers suite, OpenAPI review, dependency/security scan, logging redaction review, accessibility and manual acceptance checklist.
+
+Do not begin Phase 2 until the Phase 1 acceptance suite passes.
+
+## 16. Testing strategy
+
+### Unit tests
+
+Fast tests cover domain rules without Spring where possible:
+
+- email normalization and password-policy validation;
+- organization-application legal and illegal state transitions;
+- required-document policy by organization type;
+- organization slug generation/collision behavior;
+- platform vs organization capability decisions;
+- role hierarchy and last-owner rules;
+- invitation expiry, email match, allowed role, revoke, and accept rules;
+- refresh rotation/family reuse logic;
+- safe DTO mapping and error-code mapping.
+
+Mockito is appropriate for application-service coordination tests, such as verifying that approval calls repositories/audit/notification correctly and does not send email before commit. Domain behavior should prefer real objects over mocks.
+
+### Integration tests with Spring Boot and PostgreSQL Testcontainers
+
+- migrations apply to a clean PostgreSQL database;
+- register, verify, login, authenticated `/me`, refresh rotation, reuse detection, and logout;
+- duplicate email race is rejected by the database constraint;
+- applicant create/edit/upload/submit flow;
+- private document bytes cannot be retrieved by another applicant or normal authenticated user;
+- platform-admin review queue and state actions;
+- approval creates exactly one organization and one owner in one transaction;
+- forced failure during approval leaves no partial organization/membership/status change;
+- two concurrent approvals produce one success and one conflict;
+- invitation create/preview/accept/revoke/expire flows;
+- two concurrent accepts create one membership;
+- unique membership and one-pending-invite constraints;
+- last-owner race cannot leave an ownerless organization;
+- suspended organization rejects mutations.
+
+### Mandatory authorization/tenant-isolation matrix
+
+Create User A in Organization A and User B in Organization B, plus roles in each tenant. Test every organization endpoint with:
+
+- correct tenant and sufficient role — succeeds;
+- correct tenant and insufficient role — `403`;
+- wrong tenant using a valid object ID — `404`/`403` according to the chosen concealment policy;
+- no membership — denied;
+- suspended membership — denied;
+- platform admin without membership — cannot use tenant-management endpoints;
+- owner/admin/manager/staff role boundary cases;
+- child document/invitation ID paired with the wrong parent ID — denied.
+
+This matrix should become a reusable test fixture for every later module.
+
+### Frontend tests
+
+- schema/form validation and API error display;
+- auth refresh/bootstrap behavior without storing access tokens persistently;
+- protected route UX;
+- application wizard step preservation and state-specific controls;
+- capability-aware membership/invitation actions;
+- loading, empty, error, expired-token, forbidden, and stale-version states;
+- a small set of browser-level happy paths for registration through owner invitation acceptance.
+
+## 17. Manual Phase 1 verification checklist
+
+1. Register User A and confirm that login is blocked before email verification.
+2. Verify the email, log in, refresh the page/session, and confirm refresh rotation works.
+3. Create a draft application, upload valid documents, and submit it.
+4. As platform admin, request more information and confirm User A can edit/resubmit while other users cannot view it.
+5. Approve the application and confirm exactly one active organization and one owner membership are created.
+6. Log in as User A, open the organization, update its profile, and invite User B as staff.
+7. Register/verify User B if needed, accept the invitation, and confirm one active membership is created even if accept is clicked twice.
+8. Create Organization B2 under a different owner and try all Organization A URLs with the other owner's JWT; every protected request must fail.
+9. Confirm staff cannot invite, change roles, remove the owner, or edit organization settings.
+10. Suspend Organization A as platform admin and confirm tenant mutations stop without granting the platform admin ordinary workspace access.
+11. Revoke a fresh invitation and verify it cannot be accepted; verify expired and email-mismatched invitations also fail.
+12. Inspect API responses and logs to confirm no password hash, raw refresh/invitation/verification token, storage key, or sensitive document path is exposed.
+
+## 18. Decisions to confirm before implementation
+
+The following recommendations are safe defaults but should be agreed before code begins:
+
+1. Require verified email before login (recommended) versus permit restricted login before verification.
+2. Keep access tokens only in frontend memory and refresh tokens in HttpOnly cookies (recommended).
+3. Use UUID identifiers and PostgreSQL `citext` for email (recommended).
+4. Soft-remove memberships with a `REMOVED` status (recommended) versus physical deletion plus audit.
+5. Allow admins to invite/manage manager and staff only; reserve admin assignment for owners (recommended).
+6. Treat rejected applications as terminal and require a new application (recommended).
+7. Return `404` for cross-tenant direct-object access and `403` for known same-tenant insufficient-role access (recommended).
+8. Store development documents behind a private storage adapter, with production object storage left configurable and not deployed in Phase 1.
+
+No implementation should begin until this design and these policy choices are reviewed.

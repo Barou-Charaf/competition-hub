@@ -1,0 +1,1 @@
+package com.competitionhub.sports.dtos.responses;import java.util.UUID;public record StandingResponse(UUID participantId,String displayName,int played,int won,int drawn,int lost,int goalsFor,int goalsAgainst,int goalDifference,int points){}

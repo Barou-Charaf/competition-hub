@@ -1,0 +1,1 @@
+package com.competitionhub.hackathons.dtos.responses;import java.math.BigDecimal;import java.util.UUID;public record HackathonRankingResponse(int rank,UUID projectId,String projectTitle,BigDecimal weightedScore){}

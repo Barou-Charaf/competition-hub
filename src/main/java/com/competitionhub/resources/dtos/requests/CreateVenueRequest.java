@@ -1,0 +1,2 @@
+package com.competitionhub.resources.dtos.requests;import jakarta.validation.constraints.*;import java.math.BigDecimal;
+public record CreateVenueRequest(@NotBlank @Size(max=180) String name,@NotBlank @Size(max=300) String address,@NotBlank @Size(max=120) String city,@DecimalMin("-90") @DecimalMax("90") BigDecimal latitude,@DecimalMin("-180") @DecimalMax("180") BigDecimal longitude,@Size(max=2000) String description){}

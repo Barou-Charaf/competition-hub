@@ -1,0 +1,2 @@
+package com.competitionhub.scheduling.dtos.responses;import com.competitionhub.scheduling.entities.SchedulingConstraint;import java.util.UUID;
+public record ConstraintResponse(UUID id,String type,boolean hard,int weight,String configurationJson,boolean enabled,long version){public static ConstraintResponse from(SchedulingConstraint c){return new ConstraintResponse(c.getId(),c.getType(),c.isHard(),c.getWeight(),c.getConfigurationJson(),c.isEnabled(),c.getVersion());}}
