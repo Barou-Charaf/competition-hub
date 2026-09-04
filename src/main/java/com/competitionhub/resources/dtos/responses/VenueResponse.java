@@ -1,0 +1,2 @@
+package com.competitionhub.resources.dtos.responses;import com.competitionhub.resources.entities.Venue;import java.math.BigDecimal;import java.util.UUID;
+public record VenueResponse(UUID id,UUID organizationId,String name,String address,String city,BigDecimal latitude,BigDecimal longitude,String description){public static VenueResponse from(Venue v){return new VenueResponse(v.getId(),v.getOrganizationId(),v.getName(),v.getAddress(),v.getCity(),v.getLatitude(),v.getLongitude(),v.getDescription());}}

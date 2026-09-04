@@ -1,0 +1,2 @@
+package com.competitionhub.resources.dtos.responses;import com.competitionhub.resources.entities.*;import java.util.UUID;
+public record ResourceResponse(UUID id,UUID organizationId,UUID venueId,String name,String type,Integer capacity,ResourceStatus status){public static ResourceResponse from(Resource r){return new ResourceResponse(r.getId(),r.getOrganizationId(),r.getVenueId(),r.getName(),r.getType(),r.getCapacity(),r.getStatus());}}

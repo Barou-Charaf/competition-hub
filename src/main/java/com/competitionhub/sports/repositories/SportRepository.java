@@ -1,0 +1,1 @@
+package com.competitionhub.sports.repositories;import com.competitionhub.sports.entities.Sport;import java.util.*;import org.springframework.data.jpa.repository.JpaRepository;public interface SportRepository extends JpaRepository<Sport,UUID>{Optional<Sport>findByCode(String code);}

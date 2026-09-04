@@ -1,0 +1,2 @@
+package com.competitionhub.competitions.dtos.requests;import com.competitionhub.resources.entities.AvailabilityType;import jakarta.validation.constraints.AssertTrue;import jakarta.validation.constraints.NotNull;import java.time.Instant;
+public record StaffAvailabilityRequest(@NotNull Instant startAt,@NotNull Instant endAt,@NotNull AvailabilityType type){@AssertTrue(message="endAt must be after startAt") public boolean isValidRange(){return startAt==null||endAt==null||endAt.isAfter(startAt);}}

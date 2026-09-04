@@ -1,0 +1,2 @@
+package com.competitionhub.scheduling.engine;import java.time.Instant;import java.util.*;
+public record SchedulingResult(boolean feasible,List<Assignment> assignments,int hardScore,int softScore,List<String> diagnostics){public record Assignment(UUID activityId,UUID resourceId,UUID staffId,Instant start,Instant end){}public static SchedulingResult infeasible(List<String>d){return new SchedulingResult(false,List.of(),-1,0,List.copyOf(d));}}

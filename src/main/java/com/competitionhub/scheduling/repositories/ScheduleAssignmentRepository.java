@@ -1,0 +1,1 @@
+package com.competitionhub.scheduling.repositories;import com.competitionhub.scheduling.entities.ScheduleAssignment;import java.util.*;import org.springframework.data.jpa.repository.JpaRepository;public interface ScheduleAssignmentRepository extends JpaRepository<ScheduleAssignment,UUID>{List<ScheduleAssignment>findByScheduleIdOrderByStartAt(UUID id);}

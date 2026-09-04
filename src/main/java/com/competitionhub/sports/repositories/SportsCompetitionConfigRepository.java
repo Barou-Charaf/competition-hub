@@ -1,0 +1,1 @@
+package com.competitionhub.sports.repositories;import com.competitionhub.sports.entities.SportsCompetitionConfig;import java.util.UUID;import org.springframework.data.jpa.repository.JpaRepository;public interface SportsCompetitionConfigRepository extends JpaRepository<SportsCompetitionConfig,UUID>{}

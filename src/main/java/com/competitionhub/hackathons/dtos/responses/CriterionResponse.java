@@ -1,0 +1,2 @@
+package com.competitionhub.hackathons.dtos.responses;import com.competitionhub.hackathons.entities.EvaluationCriterion;import java.math.BigDecimal;import java.util.UUID;
+public record CriterionResponse(UUID id,String name,String description,BigDecimal weight,BigDecimal maxScore){public static CriterionResponse from(EvaluationCriterion c){return new CriterionResponse(c.getId(),c.getName(),c.getDescription(),c.getWeight(),c.getMaxScore());}}

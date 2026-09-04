@@ -1,0 +1,134 @@
+# Environment-variable syntax used below:
+# ${VARIABLE:default-value} means "use VARIABLE when it is set; otherwise use the default".
+# Defaults are intended for local development. Supply secure values in production.
+spring:
+  application:
+    name: competition-hub
+  servlet:
+    multipart:
+      # MAX_UPLOAD_FILE_SIZE: transport-level ceiling for a single multipart file.
+      # Keep this aligned with the 10 MB verification-document business rule.
+      max-file-size: ${MAX_UPLOAD_FILE_SIZE:10MB}
+      # MAX_UPLOAD_REQUEST_SIZE: allows the file plus multipart field/header overhead.
+      max-request-size: ${MAX_UPLOAD_REQUEST_SIZE:12MB}
+  datasource:
+    # DB_URL: PostgreSQL JDBC connection URL, including host, port, and database name.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/competition_hub}
+    # DB_USERNAME: PostgreSQL login used by the application and Flyway migrations.
+    username: ${DB_USERNAME:admin}
+    # DB_PASSWORD: password for DB_USERNAME. Do not keep a real production password in this file.
+    password: ${DB_PASSWORD:gogolol123}
+    hikari:
+      # DB_POOL_MAX_SIZE: maximum number of database connections kept in the Hikari pool.
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
+      # DB_POOL_MIN_IDLE: minimum number of idle connections the pool tries to retain.
+      minimum-idle: ${DB_POOL_MIN_IDLE:2}
+      connection-timeout: 30000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  jackson:
+    time-zone: UTC
+    deserialization:
+      fail-on-unknown-properties: true
+  mail:
+    # MAIL_HOST: SMTP server hostname; localhost is suitable for Mailpit/MailHog development.
+    host: ${MAIL_HOST:localhost}
+    # MAIL_PORT: SMTP server port (1025 is the common local Mailpit/MailHog port).
+    port: ${MAIL_PORT:1025}
+    # MAIL_USERNAME and MAIL_PASSWORD: SMTP credentials. Leave empty when the server needs no login.
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      # MAIL_SMTP_AUTH: set true when the SMTP server requires username/password authentication.
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
+      # MAIL_STARTTLS: set true when the SMTP provider requires STARTTLS encryption.
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
+  data:
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
+
+server:
+  port: 9090
+  forward-headers-strategy: framework
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+
+app:
+  bootstrap:
+    # PLATFORM_ADMIN_EMAIL: exact email of an existing enabled and verified user to grant
+    # PLATFORM_ADMIN at startup. Register and verify the account first, set this value,
+    # restart the backend, and log in again to receive a JWT containing the new role.
+    # An empty value disables the bootstrap. It never creates an account or bypasses verification.
+    platform-admin-email: ${PLATFORM_ADMIN_EMAIL:}
+  storage:
+    # PRIVATE_DOCUMENTS_ROOT: private server-side directory for organization-application files.
+    # Use a persistent, access-restricted absolute directory in production.
+    private-documents-root: ${PRIVATE_DOCUMENTS_ROOT:${user.home}/.competition-hub/private-documents}
+  cors:
+    # FRONTEND_URL: frontend origin allowed by CORS. The same value is also used to build
+    # email-verification links, for example http://localhost:5173/verify-email?token=...
+    allowed-origins: ${FRONTEND_URL:http://localhost:5173}
+  security:
+    password:
+      # BCRYPT_STRENGTH: BCrypt cost factor. Higher values are slower and more resistant
+      # to password guessing; 12 is a reasonable default for this application.
+      bcrypt-strength: ${BCRYPT_STRENGTH:12}
+    jwt:
+      # JWT_ISSUER: value placed in and validated against the JWT "iss" claim.
+      issuer: ${JWT_ISSUER:competition-hub}
+      # JWT_AUDIENCE: intended API audience placed in and validated against the "aud" claim.
+      audience: ${JWT_AUDIENCE:competition-hub-api}
+      # JWT_ACCESS_TTL: access-token lifetime as an ISO-8601 duration (PT15M = 15 minutes).
+      access-token-ttl: ${JWT_ACCESS_TTL:PT15M}
+      # JWT_SECRET: Base64-encoded HMAC signing secret. The fallback is development-only.
+      # Production must supply a newly generated random Base64-encoded secret of at least 256 bits.
+      secret: ${JWT_SECRET:Y29tcGV0aXRpb24taHViLWxvY2FsLWRldi1zZWNyZXQtMzItYnl0ZXM=}
+    refresh:
+      # REFRESH_TOKEN_TTL: refresh-session lifetime (P30D = 30 days).
+      ttl: ${REFRESH_TOKEN_TTL:P30D}
+      # REFRESH_COOKIE_NAME: browser cookie name containing the opaque refresh token.
+      cookie-name: ${REFRESH_COOKIE_NAME:competition_hub_refresh}
+      # REFRESH_COOKIE_SECURE: false permits local HTTP; always set true behind production HTTPS.
+      cookie-secure: ${REFRESH_COOKIE_SECURE:false}
+    email-verification:
+      # EMAIL_VERIFICATION_TTL: lifetime of a single-use verification link (PT24H = 24 hours).
+      ttl: ${EMAIL_VERIFICATION_TTL:PT24H}
+      # FRONTEND_URL is reused here as the base URL placed in verification emails.
+      frontend-url: ${FRONTEND_URL:http://localhost:5173}
+    invitation:
+      # ORGANIZATION_INVITATION_TTL: lifetime of an organization invitation (P7D = 7 days).
+      ttl: ${ORGANIZATION_INVITATION_TTL:P7D}
+    guest-registration:
+      # GUEST_REGISTRATION_TTL: lifetime of the private email-verification and status link
+      # sent to a participant who applies without creating an account (P7D = 7 days).
+      ttl: ${GUEST_REGISTRATION_TTL:P7D}

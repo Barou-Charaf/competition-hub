@@ -1,0 +1,2 @@
+package com.competitionhub.resources.dtos.responses;import com.competitionhub.resources.entities.*;import java.time.Instant;import java.util.UUID;
+public record AvailabilityResponse(UUID id,UUID resourceId,Instant startAt,Instant endAt,AvailabilityType type,String reason){public static AvailabilityResponse from(ResourceAvailability a){return new AvailabilityResponse(a.getId(),a.getResourceId(),a.getStartAt(),a.getEndAt(),a.getAvailabilityType(),a.getReason());}}

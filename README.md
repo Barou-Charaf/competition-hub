@@ -1,0 +1,72 @@
+# Competition Hub backend
+
+Java 17/Spring Boot modular-monolith backend for a multi-organization competition and deterministic scheduling platform.
+
+## Implemented modules
+
+- Local authentication, real email verification, JWT access tokens, rotating refresh sessions, and logout
+- Organization applications, private documents, platform review, memberships, invitations, notifications, and audit
+- Generic competitions, participants, staff, venues, resources, stages, and activities
+- Sports fixtures, results, knockout progression, and calculated standings
+- Deterministic scheduling with resources, participants, staff, versioning, disruptions, and comparison
+- Hackathon projects, deadlines, pitches, judging, weighted evaluation, and ranking
+- Public competition catalog and detail pages, schedule/standings/ranking APIs, and verified guest applications without an account
+
+The code is feature-first. Every feature owns its entities, repositories, services, controllers, and DTOs. REST controllers never expose JPA entities.
+
+## Requirements
+
+- Java 17
+- Maven 3.6.3 or newer
+- PostgreSQL 15 or newer
+- Docker-compatible runtime for Testcontainers integration tests
+
+## Local database
+
+Use `.env.example` as the environment-variable reference. Spring does not automatically load `.env`; export the variables or configure the IDE. Generate a random base64-encoded JWT secret and set secure refresh cookies behind HTTPS. Mail may point to Mailpit locally or a real SMTP provider.
+
+The configured database role must be allowed to install the PostgreSQL `citext` extension during the first Flyway migration. In managed production environments, a database administrator may install this extension in advance.
+
+## Run
+
+```bash
+mvn spring-boot:run
+```
+
+Useful development URLs after startup:
+
+- Health: `http://localhost:9090/actuator/health`
+- OpenAPI JSON: `http://localhost:9090/api-docs`
+- Swagger UI: `http://localhost:9090/swagger-ui.html`
+
+The complete endpoint-by-endpoint role and behavior guide is in [docs/API_ENDPOINTS.md](docs/API_ENDPOINTS.md).
+
+To bootstrap the first platform reviewer, register and verify a user, set `PLATFORM_ADMIN_EMAIL` to that email, restart, then log in again.
+
+## Test
+
+```bash
+mvn test
+```
+
+The application-context integration test starts PostgreSQL through Testcontainers. It is skipped when no Docker-compatible runtime is available; unit tests still run.
+
+The frontend quality gate is:
+
+```bash
+cd frontend
+npm run check
+npm audit --omit=dev
+```
+
+For a backend CVE scan, obtain an NVD API key and run:
+
+```bash
+NVD_API_KEY=your-key mvn -Psecurity-scan verify
+```
+
+## Production
+
+Run with the `prod` Spring profile and explicitly provide every production secret and storage location. Production startup fails when it detects the development JWT secret, an insecure refresh cookie, a non-HTTPS frontend origin, temporary document storage, or a development database password.
+
+See [docs/PRODUCTION_SECURITY.md](docs/PRODUCTION_SECURITY.md) and [docs/PHASE_1_ACCEPTANCE.md](docs/PHASE_1_ACCEPTANCE.md) before deployment.

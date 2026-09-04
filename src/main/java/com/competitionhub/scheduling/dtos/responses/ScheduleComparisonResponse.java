@@ -1,0 +1,1 @@
+package com.competitionhub.scheduling.dtos.responses;import java.util.*;public record ScheduleComparisonResponse(UUID oldScheduleId,UUID newScheduleId,int unchanged,int moved,int resourceChanged,List<UUID>changedActivityIds){}

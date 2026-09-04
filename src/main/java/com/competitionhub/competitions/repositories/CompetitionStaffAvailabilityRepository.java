@@ -1,0 +1,3 @@
+package com.competitionhub.competitions.repositories;
+import com.competitionhub.competitions.entities.CompetitionStaffAvailability;import java.util.*;import org.springframework.data.jpa.repository.JpaRepository;
+public interface CompetitionStaffAvailabilityRepository extends JpaRepository<CompetitionStaffAvailability,UUID>{List<CompetitionStaffAvailability>findByCompetitionStaffIdIn(Collection<UUID>ids);List<CompetitionStaffAvailability>findByCompetitionStaffIdOrderByStartAt(UUID id);}
