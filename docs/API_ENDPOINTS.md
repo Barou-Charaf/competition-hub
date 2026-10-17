@@ -22,7 +22,6 @@ Authorization: Bearer <access-token>
 | Organization manager | Active `ORGANIZATION_OWNER` or `ORGANIZATION_ADMIN`. |
 | Competition manager | Active `ORGANIZATION_OWNER`, `ORGANIZATION_ADMIN`, or `COMPETITION_MANAGER` in the competition's organization. |
 | Participant owner | The user who registered the participant. Competition managers can also perform the indicated participant-management operations. |
-| Assigned judge | A user with an active `JUDGE` staff assignment for that competition. |
 | Platform admin | A user whose JWT contains the `PLATFORM_ADMIN` platform role. |
 
 For tenant privacy, many unauthorized organization resources deliberately return `404 Not Found` instead of revealing that the resource exists.
@@ -38,6 +37,8 @@ For tenant privacy, many unauthorized organization resources deliberately return
 | `POST /api/auth/refresh` | Refresh cookie | Rotates the refresh token and returns a new access token. Reuse detection revokes the compromised token family. |
 | `POST /api/auth/logout` | Refresh cookie | Revokes the refresh session and clears the refresh cookie. |
 | `GET /api/me` | Authenticated user | Returns the signed-in user's profile, verification state, and platform roles. |
+| `PATCH /api/me` | Authenticated user | Updates the signed-in user's display name. Email, verification state, account status, and platform roles remain server-controlled. |
+| `PATCH /api/me/password` | Authenticated user | Verifies the current password, stores the new BCrypt password, and revokes every refresh session so the user must sign in again. |
 
 ## Personal notifications
 
@@ -107,10 +108,10 @@ For tenant privacy, many unauthorized organization resources deliberately return
 
 | Method and path | Required access | Explanation |
 |---|---|---|
-| `POST /api/organizations/{orgId}/competitions` | Competition manager | Creates a draft sport or hackathon competition and generates a unique public slug. |
+| `POST /api/organizations/{orgId}/competitions` | Competition manager | Creates a draft sports competition and generates a unique public slug. |
 | `GET /api/organizations/{orgId}/competitions` | Organization member | Lists all competitions belonging to the organization. |
 | `GET /api/competitions/{id}` | Organization member | Returns a private competition view. |
-| `PATCH /api/competitions/{id}` | Competition manager | Updates draft competition details. The competition type cannot be changed. |
+| `PATCH /api/competitions/{id}` | Competition manager | Updates the dates, registration window, capacity, visibility, name, and description of a draft sports competition. |
 | `POST /api/competitions/{id}/open-registration` | Competition manager | Performs the validated `DRAFT` to `REGISTRATION_OPEN` lifecycle transition. |
 | `POST /api/competitions/{id}/close-registration` | Competition manager | Closes registration and prepares the competition for scheduling. |
 | `POST /api/competitions/{id}/publish` | Competition manager | Makes an eligible competition publicly visible according to its configured visibility. |
@@ -124,7 +125,7 @@ For tenant privacy, many unauthorized organization resources deliberately return
 | `GET /api/me/participants` | Authenticated user | Lists only participant registrations created by the authenticated user, newest first. |
 | `GET /api/competitions/{competitionId}/participants` | Competition manager | Lists competition registrations with paging. |
 | `GET /api/competitions/{competitionId}/participants/{id}` | Participant owner or competition manager | Returns one participant registration. |
-| `POST /api/competitions/{competitionId}/participants/{id}/approve` | Competition manager | Approves a pending participant, making it eligible for fixtures/projects. |
+| `POST /api/competitions/{competitionId}/participants/{id}/approve` | Competition manager | Approves a pending participant, making it eligible for fixtures and scheduling. |
 | `POST /api/competitions/{competitionId}/participants/{id}/reject` | Competition manager | Rejects a pending participant and stores the reason. |
 | `POST /api/competitions/{competitionId}/participants/{id}/withdraw` | Participant owner | Withdraws the owner's own participant registration. |
 | `GET /api/competitions/{competitionId}/participants/{id}/members` | Participant owner or competition manager | Lists team/participant membership records. |
@@ -137,7 +138,7 @@ For tenant privacy, many unauthorized organization resources deliberately return
 |---|---|---|
 | `POST /api/organizations/{org}/venues` | Competition manager | Creates a venue owned by the organization. |
 | `GET /api/organizations/{org}/venues` | Organization member | Lists organization venues with paging. |
-| `POST /api/venues/{venue}/resources` | Competition manager | Adds a schedulable resource, such as a sport field or presentation room, to a venue. |
+| `POST /api/venues/{venue}/resources` | Competition manager | Adds a schedulable resource, such as a field, court, mat, or ring, to a venue. |
 | `GET /api/organizations/{org}/resources` | Organization member | Lists active and inactive organization resources with paging. |
 | `PATCH /api/resources/{resource}/status` | Competition manager | Changes scheduling eligibility to `ACTIVE`, `UNAVAILABLE`, or `RETIRED` and records the action in the organization audit log. |
 | `POST /api/resources/{resource}/availability` | Competition manager | Adds an `AVAILABLE` or unavailable time window for a resource. |
@@ -148,7 +149,7 @@ For tenant privacy, many unauthorized organization resources deliberately return
 
 | Method and path | Required access | Explanation |
 |---|---|---|
-| `POST /api/competitions/{competitionId}/staff` | Competition manager | Assigns an enabled, email-verified, active member of the competition's organization as `REFEREE`, `JUDGE`, `MENTOR`, or `MODERATOR`, subject to competition-type rules. Organization membership controls workspace permissions; this assignment separately defines the member's operational competition duty. |
+| `POST /api/competitions/{competitionId}/staff` | Competition manager | Assigns an enabled, email-verified, active member of the competition's organization as `REFEREE`, `JUDGE`, or `MODERATOR`. Organization membership controls workspace permissions; this assignment separately defines the member's operational competition duty. |
 | `GET /api/competitions/{competitionId}/staff` | Competition manager | Lists staff assignments with paging. |
 | `DELETE /api/competitions/{competitionId}/staff/{id}` | Competition manager | Deactivates a staff assignment. |
 | `POST /api/competitions/{competitionId}/staff/{id}/availability` | Competition manager | Adds an availability window used by the scheduling engine for that staff assignment. |
@@ -191,26 +192,6 @@ For tenant privacy, many unauthorized organization resources deliberately return
 | `POST /api/competitions/{c}/schedules/reschedule` | Competition manager | Produces a new proposed schedule that keeps unaffected assignments when feasible and repairs assignments affected by disruptions. |
 | `GET /api/schedules/{oldId}/compare/{newId}` | Competition manager | Compares two versions of the same competition and reports unchanged, moved, resource-changed, and changed activity IDs. |
 
-## Hackathons
-
-| Method and path | Required access | Explanation |
-|---|---|---|
-| `POST /api/competitions/{c}/hackathon-config` | Competition manager | Configures team-size limits, submission deadline, pitch duration, judging mode, and mentor support for a draft hackathon. |
-| `GET /api/competitions/{c}/hackathon-config` | Organization member, assigned judge, or approved participant owner | Returns the configured rules and results-publication state. |
-| `GET /api/competitions/{c}/hackathon-access` | Authorized hackathon user | Returns manager, judge, and approved-participant-owner capabilities for the current user so the frontend exposes only permitted workflows. |
-| `POST /api/competitions/{c}/projects` | Approved participant owner | Creates one draft project for the user's approved participant. |
-| `GET /api/competitions/{c}/projects` | Authorized hackathon user | Managers see every project, members and judges see submitted projects, and participant owners see their own project. |
-| `PATCH /api/projects/{id}` | Project participant owner | Edits a draft project. Submitted projects are immutable. |
-| `POST /api/projects/{id}/submit` | Project participant owner | Submits the project before the configured deadline. |
-| `PATCH /api/projects/{id}/mentor` | Competition manager | Assigns an active mentor staff member when mentoring is enabled. |
-| `POST /api/competitions/{c}/evaluation-criteria` | Competition manager | Adds a weighted scoring criterion while preventing total weight from exceeding 100%. |
-| `GET /api/competitions/{c}/evaluation-criteria` | Authorized hackathon user | Lists judging criteria for managers, members, judges, and approved participant owners. |
-| `POST /api/projects/{id}/evaluations` | Assigned judge | Scores one criterion of a submitted project. It validates score bounds, duplicate judging, and self-evaluation conflict. |
-| `GET /api/projects/{id}/evaluations` | Competition manager or assigned judge | Managers see all scores; a judge sees only their own scoring history. |
-| `POST /api/competitions/{c}/hackathon-pitches/generate` | Competition manager | Creates presentation-room pitch activities for submitted projects. |
-| `GET /api/competitions/{c}/hackathon-ranking` | Authorized hackathon user | Calculates the submitted-project ranking when criterion weights total exactly 100%. |
-| `POST /api/competitions/{c}/hackathon-results/publish` | Competition manager | Publishes final results after every submitted project has a score for every configured criterion. |
-
 ## Public competition API
 
 These endpoints do not require authentication, but only expose competitions configured with `PUBLIC` visibility after a manager explicitly publishes them. Schedule data additionally requires a published schedule. Guest registration uses a private, single-use token delivered by email; the token is sent in a POST body instead of an API URL.
@@ -221,8 +202,7 @@ These endpoints do not require authentication, but only expose competitions conf
 | `GET /api/public/competitions/{slug}` | Public | Returns public competition details by human-readable slug. |
 | `GET /api/public/competitions/{id}/schedule` | Public | Returns the published schedule and assignments. |
 | `GET /api/public/competitions/{id}/standings` | Public | Returns calculated sports standings. |
-| `GET /api/public/competitions/{id}/hackathon-ranking` | Public | Returns the final ranking only after a manager explicitly publishes the results. |
-| `GET /api/public/competitions/{id}/registration-options` | Public | Reports whether registration is currently available and, for hackathons, the accepted team-size range and submission deadline. |
+| `GET /api/public/competitions/{id}/registration-options` | Public | Reports whether registration is currently available. |
 | `POST /api/public/competitions/{id}/registrations` | Public | Creates an unverified pending individual or team registration without an account and emails its private verification/status link. Duplicate guest emails, closed windows, full capacity, invalid team sizes, and bot honeypot submissions are rejected. |
 | `POST /api/public/guest-registrations/verify` | Public with emailed token | Consumes the private token, verifies control of the guest email, and returns the registration's review status. |
 | `POST /api/public/guest-registrations/status` | Public with emailed token | Returns the guest registration's current verification and manager-review status without exposing the token in the request URL. |
@@ -242,7 +222,7 @@ These endpoints do not require authentication, but only expose competitions conf
 2. Submit an organization application with a verification document.
 3. A platform admin approves it; the applicant becomes `ORGANIZATION_OWNER`.
 4. Invite administrators, competition managers, or staff.
-5. Create a competition, configure its sport or hackathon rules, and open registration.
+5. Create a sports competition, configure its sport rules, and open registration.
 6. Guest applicants verify the emailed link; competition managers review verified account or guest registrations, define venues/resources/staff availability, then close registration.
 7. Generate sports fixtures, then generate, approve, and publish a schedule.
 8. Start scheduled matches, record results, view standings/rankings, and use public endpoints for spectators.

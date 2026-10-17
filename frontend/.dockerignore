@@ -1,0 +1,14 @@
+node_modules
+dist
+coverage
+.vite
+
+# VITE_API_URL must be passed explicitly with --build-arg. Local environment
+# files are excluded so other values cannot accidentally enter an image layer.
+.env
+.env.*
+!.env.example
+
+*.log
+*.tmp
+*.tsbuildinfo

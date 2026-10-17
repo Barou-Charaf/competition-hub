@@ -1,2 +1,83 @@
-package com.competitionhub.competitions.entities;import static org.assertj.core.api.Assertions.*;import java.time.*;import java.util.UUID;import org.junit.jupiter.api.Test;
-class CompetitionTest{@Test void lifecycleUsesExplicitTransitions(){Instant now=Instant.parse("2026-08-30T10:00:00Z");Competition c=Competition.create(UUID.randomUUID(),UUID.randomUUID(),"Cup","cup","desc",CompetitionType.SPORT,LocalDate.of(2026,9,1),LocalDate.of(2026,9,2),now.minusSeconds(1),now.plusSeconds(3600),16,CompetitionVisibility.PRIVATE,now);c.openRegistration(now);assertThat(c.registrationAcceptsAt(now)).isTrue();c.publish(now);assertThat(c.isPubliclyPublished()).isTrue();c.closeRegistration(now.plusSeconds(1));c.beginScheduling(now.plusSeconds(2));c.markSchedulePublished(now.plusSeconds(3));c.markSchedulePublished(now.plusSeconds(4));assertThat(c.getStatus()).isEqualTo(CompetitionStatus.SCHEDULE_PUBLISHED);}@Test void publicVisibilityAloneDoesNotPublishDraft(){Instant now=Instant.now();Competition c=Competition.create(UUID.randomUUID(),UUID.randomUUID(),"Cup","cup","desc",CompetitionType.SPORT,LocalDate.now(),LocalDate.now(),now,now.plusSeconds(60),null,CompetitionVisibility.PUBLIC,now);assertThat(c.isPubliclyPublished()).isFalse();}@Test void cannotCloseDraftRegistration(){Competition c=Competition.create(UUID.randomUUID(),UUID.randomUUID(),"Cup","cup","desc",CompetitionType.SPORT,LocalDate.now(),LocalDate.now(),Instant.now(),Instant.now().plusSeconds(60),null,CompetitionVisibility.PRIVATE,Instant.now());assertThatThrownBy(()->c.closeRegistration(Instant.now())).isInstanceOf(IllegalStateException.class);}}
+package com.competitionhub.competitions.entities;
+
+import static org.assertj.core.api.Assertions.*;
+
+import java.time.*;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class CompetitionTest {
+    @Test
+    void lifecycleUsesExplicitTransitions() {
+        Instant now = Instant.parse("2026-08-30T10:00:00Z");
+        Competition competition = competition(CompetitionVisibility.PRIVATE, now);
+
+        competition.openRegistration(now);
+
+        assertThat(competition.registrationAcceptsAt(now)).isTrue();
+        competition.publish(now);
+        assertThat(competition.isPubliclyPublished()).isTrue();
+        competition.closeRegistration(now.plusSeconds(1));
+        competition.beginScheduling(now.plusSeconds(2));
+        competition.markSchedulePublished(now.plusSeconds(3));
+        competition.markSchedulePublished(now.plusSeconds(4));
+        assertThat(competition.getStatus()).isEqualTo(CompetitionStatus.SCHEDULE_PUBLISHED);
+    }
+
+    @Test
+    void publicVisibilityAloneDoesNotPublishDraft() {
+        Instant now = Instant.parse("2026-08-30T10:00:00Z");
+        Competition competition = competition(CompetitionVisibility.PUBLIC, now);
+
+        assertThat(competition.isPubliclyPublished()).isFalse();
+    }
+
+    @Test
+    void openingRegistrationPublishesCompetitionConfiguredAsPublic() {
+        Instant now = Instant.parse("2026-08-30T10:00:00Z");
+        Competition competition = competition(CompetitionVisibility.PUBLIC, now);
+
+        competition.openRegistration(now.plusSeconds(1));
+
+        assertThat(competition.getStatus()).isEqualTo(CompetitionStatus.REGISTRATION_OPEN);
+        assertThat(competition.getPublishedAt()).isEqualTo(now.plusSeconds(1));
+        assertThat(competition.isPubliclyPublished()).isTrue();
+    }
+
+    @Test
+    void openingRegistrationKeepsPrivateCompetitionUnpublished() {
+        Instant now = Instant.parse("2026-08-30T10:00:00Z");
+        Competition competition = competition(CompetitionVisibility.PRIVATE, now);
+
+        competition.openRegistration(now.plusSeconds(1));
+
+        assertThat(competition.getPublishedAt()).isNull();
+        assertThat(competition.isPubliclyPublished()).isFalse();
+    }
+
+    @Test
+    void cannotCloseDraftRegistration() {
+        Instant now = Instant.parse("2026-08-30T10:00:00Z");
+        Competition competition = competition(CompetitionVisibility.PRIVATE, now);
+
+        assertThatThrownBy(() -> competition.closeRegistration(now))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    private Competition competition(CompetitionVisibility visibility, Instant now) {
+        return Competition.create(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                "Cup",
+                "cup",
+                "desc",
+                CompetitionType.SPORT,
+                LocalDate.of(2026, 9, 1),
+                LocalDate.of(2026, 9, 2),
+                now,
+                now.plusSeconds(3600),
+                16,
+                visibility,
+                now);
+    }
+}

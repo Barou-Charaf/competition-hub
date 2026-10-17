@@ -1,7 +1,7 @@
 import { createCompetition, createCompetitionActivity, createCompetitionStage, runCompetitionAction } from "@/features/competitions/api/competitions-api"
 import { resetApiClientForTests } from "@/lib/api-client"
 
-const input = { name: "Atlas Cup", description: "Regional tournament", type: "SPORT" as const, startDate: "2026-10-10", endDate: "2026-10-12", registrationStart: "2026-09-01T09:00:00.000Z", registrationEnd: "2026-10-01T18:00:00.000Z", maxParticipants: 16, visibility: "PRIVATE" as const }
+const input = { name: "Atlas Cup", description: "Regional tournament", startDate: "2026-10-10", endDate: "2026-10-12", registrationStart: "2026-09-01T09:00:00.000Z", registrationEnd: "2026-10-01T18:00:00.000Z", maxParticipants: 16, visibility: "PRIVATE" as const }
 
 describe("competition API", () => {
   beforeEach(resetApiClientForTests)

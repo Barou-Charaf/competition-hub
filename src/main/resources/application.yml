@@ -16,8 +16,8 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/competition_hub}
     # DB_USERNAME: PostgreSQL login used by the application and Flyway migrations.
     username: ${DB_USERNAME:admin}
-    # DB_PASSWORD: password for DB_USERNAME. Do not keep a real production password in this file.
-    password: ${DB_PASSWORD:gogolol123}
+    # DB_PASSWORD is required and must be supplied through the runtime environment.
+    password: ${DB_PASSWORD}
     hikari:
       # DB_POOL_MAX_SIZE: maximum number of database connections kept in the Hikari pool.
       maximum-pool-size: ${DB_POOL_MAX_SIZE:10}

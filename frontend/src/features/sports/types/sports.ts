@@ -1,17 +1,35 @@
-export type SportCode = "FOOTBALL" | "BASKETBALL" | "VOLLEYBALL" | "HANDBALL" | "TENNIS"
+export type SportCode = "FOOTBALL" | "BASKETBALL" | "VOLLEYBALL" | "HANDBALL" | "TENNIS" | "TAEKWONDO" | "BOXING" | "KICKBOXING" | "JUJUTSU" | "BRAZILIAN_JIU_JITSU" | "KARATE" | "JUDO" | "MUAY_THAI" | "WRESTLING" | "MMA" | "SAMBO" | "WUSHU_SANSHOU"
+export type SportCategory = "TEAM" | "RACKET" | "COMBAT"
 export type CompetitionFormat = "ROUND_ROBIN" | "DOUBLE_ROUND_ROBIN" | "KNOCKOUT" | "GROUP_STAGE_AND_KNOCKOUT"
 export type MatchStatus = "CREATED" | "IN_PROGRESS" | "FINISHED" | "CANCELLED"
+export type CombatScoringSystem = "POINTS" | "TEN_POINT_MUST" | "ROUND_POINTS" | "IPPON_WAZA_ARI" | "SUBMISSION_POINTS" | "KNOCKDOWN_POINTS" | "HYBRID"
+export type CombatDrawResolution = "ALLOW_DRAW" | "JUDGES_DECISION" | "EXTRA_ROUND" | "GOLDEN_SCORE" | "OVERTIME"
+
+export interface CombatRules {
+  rulesetName: string
+  scoringSystem: CombatScoringSystem
+  drawResolution: CombatDrawResolution
+  rounds: number
+  roundDurationSeconds: number
+  breakDurationSeconds: number
+  weighInRequired: boolean
+  protectiveEquipmentRequired: boolean
+  weightDivisions: string[]
+}
 
 export interface SportsConfig {
   competitionId: string
   sportCode: SportCode
   sportName: string
+  sportCategory: SportCategory
+  requiredResourceType: string
   format: CompetitionFormat
   matchDurationMinutes: number
   minimumRestMinutes: number
   winPoints: number
   drawPoints: number
   lossPoints: number
+  combatRules: CombatRules | null
 }
 
 export interface SportsConfigInput {
@@ -22,6 +40,7 @@ export interface SportsConfigInput {
   winPoints: number
   drawPoints: number
   lossPoints: number
+  combatRules?: CombatRules | null
 }
 
 export interface SportMatch {

@@ -1,6 +1,6 @@
 import { competitionSchema } from "@/features/competitions/schemas/competition-schema"
 
-const valid = { name: "Atlas Cup", description: "Regional tournament", type: "SPORT", startDate: "2026-10-10", endDate: "2026-10-12", registrationStart: "2026-09-01T09:00", registrationEnd: "2026-10-01T18:00", maxParticipants: 16, visibility: "PRIVATE" }
+const valid = { name: "Atlas Cup", description: "Regional tournament", startDate: "2026-10-10", endDate: "2026-10-12", registrationStart: "2026-09-01T09:00", registrationEnd: "2026-10-01T18:00", maxParticipants: 16, visibility: "PRIVATE" }
 
 describe("competition validation", () => {
   it("accepts a valid competition draft", () => {

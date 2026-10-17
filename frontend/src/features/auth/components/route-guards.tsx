@@ -1,3 +1,4 @@
+import { T } from "@/features/i18n/translated-text"
 import { Navigate, Outlet, useLocation } from "react-router-dom"
 import { LoaderCircle } from "lucide-react"
 import { useAuth } from "@/features/auth/components/auth-provider"
@@ -7,8 +8,7 @@ function SessionLoader() {
     <main className="grid min-h-screen place-items-center bg-background text-foreground">
       <div className="flex items-center gap-3 text-sm text-muted-foreground" role="status">
         <LoaderCircle aria-hidden="true" className="size-5 animate-spin text-primary" />
-        Restoring your session…
-      </div>
+        <T>Restoring your session…</T></div>
     </main>
   )
 }

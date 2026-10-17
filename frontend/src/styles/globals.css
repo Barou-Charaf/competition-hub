@@ -87,6 +87,10 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+html[dir="rtl"] body {
+  font-family: Tahoma, Arial, ui-sans-serif, system-ui, sans-serif;
+}
+
 .skip-link {
   position: fixed;
   left: 1rem;

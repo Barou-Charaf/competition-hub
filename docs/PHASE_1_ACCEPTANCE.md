@@ -57,4 +57,4 @@ Verified locally on 2026-09-02 against the current source tree:
 
 ## Release boundary
 
-Phase 1 is implementation-complete. A production release remains conditional on the two unchecked infrastructure-dependent gates above and deployment-specific TLS, backup/restore, SMTP, malware scanning, and frontend reverse-proxy configuration. Competition operations, schedules, teams, scoring, standings, and hackathons remain Phase 2 frontend scope.
+Phase 1 is implementation-complete. A production release remains conditional on the two unchecked infrastructure-dependent gates above and deployment-specific TLS, backup/restore, SMTP, malware scanning, and frontend reverse-proxy configuration. Sports competition operations, schedules, teams, scoring, and standings remain Phase 2 frontend scope.

@@ -10,9 +10,9 @@ describe("public competition API", () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ id: "competition-1" }), { status: 200, headers: { "Content-Type": "application/json" } }))
     vi.stubGlobal("fetch", fetchMock)
     await listPublicCompetitions()
-    await getPublicCompetition("open-hackathon")
+    await getPublicCompetition("open-tournament")
     expect(fetchMock.mock.calls[0]?.[0]).toContain("/api/public/competitions?page=0")
-    expect(fetchMock.mock.calls[1]?.[0]).toContain("/api/public/competitions/open-hackathon")
+    expect(fetchMock.mock.calls[1]?.[0]).toContain("/api/public/competitions/open-tournament")
   })
 
   it("keeps guest tokens in request bodies instead of URLs", async () => {

@@ -10,7 +10,7 @@ Implemented on 2026-09-01:
 - Competition detail view with status, visibility, dates, registration window, and capacity.
 - Explicit registration, publication, and cancellation lifecycle actions.
 - Ordered stage creation with optional time windows.
-- Sport-match, hackathon-pitch, judging, and mentoring activity creation.
+- Sport-match activity creation.
 - Read-only competition access for ordinary organization staff without exposing management endpoints or controls.
 - Responsive dark/light interface and keyboard-accessible labels and controls.
 
@@ -48,8 +48,7 @@ Implemented on 2026-09-01:
 
 - Competition-manager staff roster embedded in each competition workspace.
 - Assignment by verified user ID with enabled-account and verified-email enforcement.
-- Sport-compatible referee and moderator roles.
-- Hackathon-compatible judge, mentor, and moderator roles.
+- Sport-compatible referee, judge, and moderator roles.
 - Duplicate active-assignment prevention and safe reactivation of removed assignments.
 - Staff removal without deleting historical assignment data.
 - Available and unavailable scheduling windows with chronological display.
@@ -116,7 +115,7 @@ Verification:
 
 Implemented on 2026-09-02:
 
-- Role-aware scheduling workspace embedded in sports and hackathon competition details.
+- Role-aware scheduling workspace embedded in sports competition details.
 - Organization members can read the current approved or published schedule without receiving manager controls.
 - Schedule assignments expose readable activity types/sequences, resource names/types, staff roles, and time ranges instead of raw IDs alone.
 - Competition managers can generate solver-backed proposals after registration closes, inspect all versions and scores, approve a proposal, and publish an approved version.
@@ -141,28 +140,6 @@ Maintenance refinement on 2026-09-02:
 - Organization managers can replace a missing or outdated logo from Settings; the backend verifies genuine PNG, JPEG, or WEBP bytes and a 5 MB limit.
 - The overview reports logo-download failures explicitly instead of leaving an unexplained image placeholder.
 
-## Step 7 — Hackathon operations
-
-Implemented on 2026-09-03:
-
-- Draft-only hackathon rules for team-size bounds, submission deadline, pitch duration, judging mode, and optional mentoring.
-- Approved participant owners can create and edit one project draft from their registration detail, then submit it before the deadline; submission locks future edits.
-- Team-size limits are enforced by the backend when projects are created and submitted.
-- Role-aware project visibility gives managers the complete review list, judges and organization members submitted projects, and participants only their own projects.
-- Competition managers can build a weighted rubric, assign active mentor staff, and generate one pitch activity per submitted project.
-- Assigned judges have a private scoring queue and scoring history, with duplicate criterion scores, excessive scores, self-evaluation, and post-publication changes rejected server-side.
-- Rankings use weighted, normalized criterion averages and contain submitted projects only.
-- Final publication requires criteria totaling 100%, at least one submitted project, and complete criterion coverage for every submitted project.
-- Public hackathon rankings remain hidden until results are explicitly published.
-- Responsive manager, judge, organization-member, and participant workflows are embedded in the existing competition and participant screens.
-
-Verification:
-
-- Hackathon API and form-schema tests pass, including team-range and judging-mode validation.
-- Full regression: 59 backend tests pass with 2 Docker-dependent skips; 40 frontend test files and 71 tests pass.
-- ESLint and the TypeScript/Vite production build pass.
-- The updated backend is running on port `9090`; Flyway applied schema version 10 and OpenAPI publishes all 127 operations. Aggregate health is `DOWN` only because the optional local SMTP service on port `1025` is not currently running.
-
 ## Next step
 
 Final hardening and delivery: perform end-to-end browser coverage, production configuration review, deployment documentation, and remaining accessibility/security refinements.
@@ -172,17 +149,17 @@ Final hardening and delivery: perform end-to-end browser coverage, production co
 Implemented on 2026-09-03:
 
 - A dark-first public catalog at `/competitions` lists published public competitions without requiring an account.
-- Public detail pages expose competition information, registration availability, published schedules, sports standings, and published hackathon rankings where applicable.
+- Public detail pages expose competition information, registration availability, published schedules, and sports standings.
 - Participants can apply as an individual or team from `/competitions/{slug}/apply` without registering or signing in.
 - Guest applications require control of a real email address: the backend stores a hashed, expiring token and managers cannot approve a guest until the emailed link has been verified.
 - The emailed `/competitions/{slug}/guest-registration?token=...` page verifies the token and shows the current review status; API calls place the secret in POST bodies.
-- Registration dates, public visibility, capacity, duplicate email, individual/team shape, and hackathon team-size bounds are enforced server-side.
+- Registration dates, public visibility, capacity, duplicate email, and individual/team shape are enforced server-side.
 - Competition managers can distinguish account registrations from verified and unverified guests and see the guest contact details required for review.
 - Existing account-based participant registration remains available unchanged.
 
 Verification:
 
-- Guest entity lifecycle, hackathon team-size integration, public client, and form validation tests pass.
+- Guest entity lifecycle, public client, and form validation tests pass.
 - Full regression: 60 backend tests pass with 2 Docker-dependent skips; 42 frontend test files and 75 tests pass.
 - ESLint and the TypeScript/Vite production build pass.
 - The updated backend is running on port `9090`; Flyway applied schema version 13 and OpenAPI publishes all 131 operations.

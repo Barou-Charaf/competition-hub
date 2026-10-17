@@ -44,7 +44,7 @@ public class ProductionSecurityValidator implements ApplicationRunner {
         }
         Path root = Path.of(documentsRoot).toAbsolutePath().normalize();
         if (root.startsWith(Path.of("/tmp")) || documentsRoot.isBlank()) failures.add("PRIVATE_DOCUMENTS_ROOT");
-        if (databasePassword.isBlank() || "gogolol123".equals(databasePassword) || "change-me".equals(databasePassword)) {
+        if (databasePassword.isBlank()) {
             failures.add("DB_PASSWORD");
         }
         if (!failures.isEmpty()) {

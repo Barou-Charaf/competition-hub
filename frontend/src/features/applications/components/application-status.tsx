@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge"
 import type { ApplicationStatus } from "@/features/applications/types/application"
 import { cn } from "@/lib/utils"
+import { useI18n } from "@/features/i18n/i18n-provider"
 
 const applicationStatusLabel: Record<ApplicationStatus, string> = {
   DRAFT: "Draft",
@@ -19,5 +20,6 @@ const colors: Record<ApplicationStatus, string> = {
 }
 
 export function ApplicationStatusBadge({ status }: { status: ApplicationStatus }) {
-  return <Badge className={cn(colors[status])}>{applicationStatusLabel[status]}</Badge>
+  const { tr } = useI18n()
+  return <Badge className={cn(colors[status])}>{tr(applicationStatusLabel[status])}</Badge>
 }

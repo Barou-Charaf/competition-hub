@@ -21,7 +21,7 @@ Phase 1 includes:
 - mandatory tenant-isolation and authorization tests;
 - the Phase 1 frontend flows.
 
-Phase 1 explicitly excludes competitions, participants, resources, scheduling, sports, hackathons, public competition pages, microservices, and deployment infrastructure.
+Phase 1 explicitly excludes competitions, participants, resources, scheduling, sports operations, public competition pages, microservices, and deployment infrastructure.
 
 ## 2. Major architectural decisions
 
