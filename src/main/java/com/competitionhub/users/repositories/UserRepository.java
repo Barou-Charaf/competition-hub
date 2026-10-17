@@ -11,11 +11,14 @@ import org.springframework.data.repository.query.Param;
 public interface UserRepository extends JpaRepository<User, UUID> {
 
     @EntityGraph(attributePaths = "platformRoles")
-    Optional<User> findByEmail(String email);
+    @Query("select user from User user where lower(user.email) = lower(:email)")
+    Optional<User> findByEmail(@Param("email") String email);
 
     @EntityGraph(attributePaths = "platformRoles")
     @Query("select user from User user where user.id = :id")
     Optional<User> findByIdWithPlatformRoles(@Param("id") UUID id);
 
-    boolean existsByEmail(String email);
+    @Query("select case when count(user) > 0 then true else false end "
+            + "from User user where lower(user.email) = lower(:email)")
+    boolean existsByEmail(@Param("email") String email);
 }
