@@ -2,9 +2,6 @@ import type { ParticipantStatus, ParticipantType } from "@/features/participants
 
 export interface GuestRegistrationOptions {
   registrationOpen: boolean
-  minimumTeamSize: number | null
-  maximumTeamSize: number | null
-  projectSubmissionDeadline: string | null
 }
 
 export interface GuestRegistrationStatus {

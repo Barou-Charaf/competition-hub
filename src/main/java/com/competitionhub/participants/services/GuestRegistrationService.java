@@ -3,8 +3,6 @@ package com.competitionhub.participants.services;
 import com.competitionhub.competitions.entities.*;
 import com.competitionhub.competitions.services.CompetitionService;
 import com.competitionhub.exceptions.*;
-import com.competitionhub.hackathons.entities.HackathonConfig;
-import com.competitionhub.hackathons.repositories.HackathonConfigRepository;
 import com.competitionhub.participants.dtos.requests.*;
 import com.competitionhub.participants.dtos.responses.*;
 import com.competitionhub.participants.entities.*;
@@ -29,7 +27,6 @@ public class GuestRegistrationService {
     private final CompetitionParticipantRepository participants;
     private final GuestRegistrationTokenRepository tokens;
     private final CompetitionService competitions;
-    private final HackathonConfigRepository hackathonConfigs;
     private final EmailNormalizer emailNormalizer;
     private final SecureTokenGenerator tokenGenerator;
     private final TokenHasher tokenHasher;
@@ -42,13 +39,7 @@ public class GuestRegistrationService {
     @Transactional(readOnly = true)
     public GuestRegistrationOptionsResponse options(java.util.UUID competitionId) {
         Competition competition = publicCompetition(competitionId);
-        HackathonConfig config = competition.getType() == CompetitionType.HACKATHON
-                ? hackathonConfigs.findById(competitionId).orElse(null) : null;
-        return new GuestRegistrationOptionsResponse(
-                competition.registrationAcceptsAt(clock.instant()),
-                config == null ? null : config.getMinTeamSize(),
-                config == null ? null : config.getMaxTeamSize(),
-                config == null ? null : config.getProjectSubmissionDeadline());
+        return new GuestRegistrationOptionsResponse(competition.registrationAcceptsAt(clock.instant()));
     }
 
     @Transactional
@@ -123,16 +114,6 @@ public class GuestRegistrationService {
         if (request.type() == ParticipantType.INDIVIDUAL && request.teamSize() != 1)
             throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
                     "Individual entries must have a team size of 1.");
-        if (competition.getType() == CompetitionType.HACKATHON) {
-            HackathonConfig config = hackathonConfigs.findById(competition.getId())
-                    .orElseThrow(() -> new ConflictException(ErrorCode.CONFLICT,
-                            "This hackathon is not configured for registration."));
-            int size = request.type() == ParticipantType.INDIVIDUAL ? 1 : request.teamSize();
-            if (size < config.getMinTeamSize() || size > config.getMaxTeamSize())
-                throw new BadRequestException(ErrorCode.VALIDATION_ERROR,
-                        "Team size must be between " + config.getMinTeamSize() + " and "
-                                + config.getMaxTeamSize() + ".");
-        }
     }
 
     private Competition publicCompetition(java.util.UUID id) {

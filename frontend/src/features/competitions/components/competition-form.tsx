@@ -1,3 +1,5 @@
+import { T } from "@/features/i18n/translated-text"
+import { useI18n } from "@/features/i18n/i18n-provider"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { CircleAlert, LoaderCircle, Save } from "lucide-react"
@@ -27,17 +29,17 @@ function defaults(competition?: Competition): CompetitionFormValues {
   return competition ? {
     name: competition.name,
     description: competition.description,
-    type: competition.type,
     startDate: competition.startDate,
     endDate: competition.endDate,
     registrationStart: localDateTime(competition.registrationStart),
     registrationEnd: localDateTime(competition.registrationEnd),
     maxParticipants: competition.maxParticipants ?? 1,
     visibility: competition.visibility,
-  } : { name: "", description: "", type: "SPORT", startDate: "", endDate: "", registrationStart: "", registrationEnd: "", maxParticipants: 16, visibility: "PRIVATE" }
+  } : { name: "", description: "", startDate: "", endDate: "", registrationStart: "", registrationEnd: "", maxParticipants: 16, visibility: "PRIVATE" }
 }
 
 export function CompetitionForm({ organizationId, competition }: { organizationId: string; competition?: Competition }) {
+  const { tr } = useI18n()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const form = useForm<CompetitionFormValues>({ resolver: zodResolver(competitionSchema), defaultValues: defaults(competition) })
@@ -48,7 +50,7 @@ export function CompetitionForm({ organizationId, competition }: { organizationI
         queryClient.invalidateQueries({ queryKey: ["organizations", organizationId, "competitions"] }),
         queryClient.invalidateQueries({ queryKey: ["competitions", saved.id] }),
       ])
-      toast.success(competition ? "Competition updated." : "Competition created as a draft.")
+      toast.success(tr(competition ? "Competition updated." : "Competition created as a draft."))
       navigate(`/organizations/${organizationId}/competitions/${saved.id}`)
     },
   })
@@ -56,15 +58,14 @@ export function CompetitionForm({ organizationId, competition }: { organizationI
     const input: CompetitionInput = { ...values, registrationStart: new Date(values.registrationStart).toISOString(), registrationEnd: new Date(values.registrationEnd).toISOString() }
     try { await mutation.mutateAsync(input) } catch (error) { mapServerFieldErrors(error, form.setError) }
   })
-  const requestError = mutation.error ? (isApiError(mutation.error) ? mutation.error.message : "The competition could not be saved.") : null
+  const requestError = mutation.error ? (isApiError(mutation.error) ? tr(mutation.error.message) : tr("The competition could not be saved.")) : null
 
   return <>
-    {requestError && <Alert className="mb-6 border-destructive/40"><CircleAlert className="mb-2 size-4 text-destructive" /><AlertTitle>Competition not saved</AlertTitle><AlertDescription>{requestError}</AlertDescription></Alert>}
+    {requestError && <Alert className="mb-6 border-destructive/40"><CircleAlert className="mb-2 size-4 text-destructive" /><AlertTitle><T>Competition not saved</T></AlertTitle><AlertDescription>{requestError}</AlertDescription></Alert>}
     <form className="grid gap-5 rounded-xl border bg-card/60 p-6 sm:grid-cols-2 sm:p-7" onSubmit={submit} noValidate>
       <div className="sm:col-span-2"><Field label="Competition name" htmlFor="competition-name" error={form.formState.errors.name?.message}><Input id="competition-name" autoFocus {...form.register("name")} /></Field></div>
       <div className="sm:col-span-2"><Field label="Description" htmlFor="competition-description" error={form.formState.errors.description?.message}><Textarea id="competition-description" {...form.register("description")} /></Field></div>
-      <Field label="Competition type" htmlFor="competition-type" error={form.formState.errors.type?.message}><select className={selectClass} disabled={!!competition} id="competition-type" {...form.register("type")}><option value="SPORT">Sports competition</option><option value="HACKATHON">Hackathon</option></select></Field>
-      <Field label="Initial visibility" htmlFor="competition-visibility" error={form.formState.errors.visibility?.message} hint="Private competitions remain inside your organization workspace."><select className={selectClass} id="competition-visibility" {...form.register("visibility")}><option value="PRIVATE">Private</option><option value="PUBLIC">Public</option></select></Field>
+      <Field label="Initial visibility" htmlFor="competition-visibility" error={form.formState.errors.visibility?.message} hint="Private competitions remain inside your organization workspace."><select className={selectClass} id="competition-visibility" {...form.register("visibility")}><option value="PRIVATE"><T>Private</T></option><option value="PUBLIC"><T>Public</T></option></select></Field>
       <Field label="Competition start" htmlFor="competition-start" error={form.formState.errors.startDate?.message}><Input id="competition-start" type="date" {...form.register("startDate")} /></Field>
       <Field label="Competition end" htmlFor="competition-end" error={form.formState.errors.endDate?.message}><Input id="competition-end" type="date" {...form.register("endDate")} /></Field>
       <Field label="Registration opens" htmlFor="registration-start" error={form.formState.errors.registrationStart?.message}><Input id="registration-start" type="datetime-local" {...form.register("registrationStart")} /></Field>

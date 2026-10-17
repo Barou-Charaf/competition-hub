@@ -9,6 +9,7 @@ interface AuthContextValue {
   user: AuthUser | null
   bootstrapError: string | null
   establishSession: (authentication: AuthenticationResponse) => void
+  updateAuthenticatedUser: (user: AuthUser) => void
   clearSession: () => void
 }
 
@@ -31,6 +32,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(authentication.user)
     setStatus("authenticated")
     setBootstrapError(null)
+  }, [])
+
+  const updateAuthenticatedUser = useCallback((updatedUser: AuthUser) => {
+    setUser(updatedUser)
   }, [])
 
   useEffect(() => subscribeToSessionExpiration(clearSession), [clearSession])
@@ -58,8 +63,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { active = false }
   }, [])
 
-  const value = useMemo(() => ({ status, user, bootstrapError, establishSession, clearSession }),
-    [status, user, bootstrapError, establishSession, clearSession])
+  const value = useMemo(() => ({ status, user, bootstrapError, establishSession, updateAuthenticatedUser, clearSession }),
+    [status, user, bootstrapError, establishSession, updateAuthenticatedUser, clearSession])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

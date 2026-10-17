@@ -10,10 +10,8 @@ import com.competitionhub.competitions.dtos.requests.AssignStaffRequest;
 import com.competitionhub.competitions.entities.Competition;
 import com.competitionhub.competitions.entities.CompetitionStaff;
 import com.competitionhub.competitions.entities.CompetitionStaffRole;
-import com.competitionhub.competitions.entities.CompetitionType;
 import com.competitionhub.competitions.repositories.CompetitionStaffAvailabilityRepository;
 import com.competitionhub.competitions.repositories.CompetitionStaffRepository;
-import com.competitionhub.exceptions.ConflictException;
 import com.competitionhub.exceptions.ResourceNotFoundException;
 import com.competitionhub.organizations.entities.MembershipStatus;
 import com.competitionhub.organizations.entities.OrganizationMembership;
@@ -64,15 +62,6 @@ class CompetitionStaffServiceTest {
     }
 
     @Test
-    void rejectsHackathonOnlyRolesForSportsCompetitions() {
-        prepareVerifiedSportUser();
-
-        assertThatThrownBy(() -> service().assign(ACTOR, COMPETITION_ID,
-                new AssignStaffRequest(USER_ID, CompetitionStaffRole.JUDGE)))
-                .isInstanceOf(ConflictException.class);
-    }
-
-    @Test
     void rejectsVerifiedUsersWhoAreNotActiveOrganizationMembers() {
         when(competitions.requireManage(ACTOR, COMPETITION_ID)).thenReturn(competition);
         when(competition.getOrganizationId()).thenReturn(UUID.randomUUID());
@@ -101,7 +90,6 @@ class CompetitionStaffServiceTest {
 
     private void prepareVerifiedSportUser() {
         when(competitions.requireManage(ACTOR, COMPETITION_ID)).thenReturn(competition);
-        when(competition.getType()).thenReturn(CompetitionType.SPORT);
         UUID organizationId = UUID.randomUUID();
         when(competition.getOrganizationId()).thenReturn(organizationId);
         when(users.findById(USER_ID)).thenReturn(Optional.of(user));

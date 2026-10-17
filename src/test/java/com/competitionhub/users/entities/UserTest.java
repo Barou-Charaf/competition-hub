@@ -68,4 +68,21 @@ class UserTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("before");
     }
+
+    @Test
+    void profileAndPasswordChangesUpdateAccountState() {
+        User user = User.createLocal(
+                "Ahmed",
+                "ahmed@example.com",
+                "old-hash",
+                CREATED_AT);
+        Instant changedAt = CREATED_AT.plusSeconds(60);
+
+        user.updateProfile("  Ahmed Benali  ", changedAt);
+        user.changePassword("new-hash", changedAt.plusSeconds(60));
+
+        assertThat(user.getName()).isEqualTo("Ahmed Benali");
+        assertThat(user.getPasswordHash()).isEqualTo("new-hash");
+        assertThat(user.getUpdatedAt()).isEqualTo(changedAt.plusSeconds(60));
+    }
 }

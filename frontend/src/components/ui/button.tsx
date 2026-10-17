@@ -1,7 +1,8 @@
 import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
-import type { ButtonHTMLAttributes } from "react"
+import { Children, cloneElement, isValidElement, type ButtonHTMLAttributes, type ReactNode, type ReactElement } from "react"
 import { cn } from "@/lib/utils"
+import { useI18n } from "@/features/i18n/i18n-provider"
 
 const buttonVariants = cva(
   "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
@@ -28,7 +29,17 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, Va
   asChild?: boolean
 }
 
-export function Button({ className, variant, size, asChild = false, ...props }: ButtonProps) {
+function localizeChildren(node: ReactNode, tr: (text: string) => string): ReactNode {
+  if (typeof node === "string") return tr(node)
+  if (Array.isArray(node)) return Children.map(node, (child) => localizeChildren(child, tr))
+  if (isValidElement<{ children?: ReactNode }>(node) && node.props.children !== undefined) {
+    return cloneElement(node as ReactElement<{ children?: ReactNode }>, {}, localizeChildren(node.props.children, tr))
+  }
+  return node
+}
+
+export function Button({ className, variant, size, asChild = false, children, "aria-label": ariaLabel, title, ...props }: ButtonProps) {
+  const { tr } = useI18n()
   const Component = asChild ? Slot : "button"
-  return <Component className={cn(buttonVariants({ variant, size, className }))} {...props} />
+  return <Component aria-label={typeof ariaLabel === "string" ? tr(ariaLabel) : ariaLabel} title={typeof title === "string" ? tr(title) : title} className={cn(buttonVariants({ variant, size, className }))} {...props}>{localizeChildren(children, tr)}</Component>
 }

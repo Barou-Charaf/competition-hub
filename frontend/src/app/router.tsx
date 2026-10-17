@@ -1,3 +1,4 @@
+import { T } from "@/features/i18n/translated-text"
 import { lazy, Suspense, type ReactNode } from "react"
 import { createBrowserRouter, Navigate, useParams } from "react-router-dom"
 import { AppShell } from "@/components/layout/app-shell"
@@ -12,6 +13,7 @@ const RegisterPage = lazy(() => import("@/features/auth/pages/register-page").th
 const RegistrationChoicePage = lazy(() => import("@/features/auth/pages/registration-choice-page").then((module) => ({ default: module.RegistrationChoicePage })))
 const VerifyEmailPage = lazy(() => import("@/features/auth/pages/verify-email-page").then((module) => ({ default: module.VerifyEmailPage })))
 const DashboardPage = lazy(() => import("@/features/dashboard/pages/dashboard-page").then((module) => ({ default: module.DashboardPage })))
+const ProfilePage = lazy(() => import("@/features/profile/pages/profile-page").then((module) => ({ default: module.ProfilePage })))
 const ApplicationsPage = lazy(() => import("@/features/applications/pages/applications-page").then((module) => ({ default: module.ApplicationsPage })))
 const ApplicationDetailPage = lazy(() => import("@/features/applications/pages/application-detail-page").then((module) => ({ default: module.ApplicationDetailPage })))
 const ApplicationWizardPage = lazy(() => import("@/features/applications/pages/application-wizard-page").then((module) => ({ default: module.ApplicationWizardPage })))
@@ -41,7 +43,7 @@ const GuestRegistrationPage = lazy(() => import("@/features/public-competitions/
 const GuestRegistrationStatusPage = lazy(() => import("@/features/public-competitions/pages/guest-registration-status-page").then((module) => ({ default: module.GuestRegistrationStatusPage })))
 
 function deferred(element: ReactNode) {
-  return <Suspense fallback={<div className="p-8 text-sm text-muted-foreground" role="status">Loading page…</div>}>{element}</Suspense>
+  return <Suspense fallback={<div className="p-8 text-sm text-muted-foreground" role="status"><T>Loading page…</T></div>}>{element}</Suspense>
 }
 
 function LegacyInvitationRedirect() {
@@ -80,6 +82,7 @@ export const router = createBrowserRouter([
       element: <AppShell />,
       children: [
         { path: "dashboard", element: deferred(<DashboardPage />) },
+        { path: "profile", element: deferred(<ProfilePage />) },
         { path: "applications", element: deferred(<ApplicationsPage />) },
         { path: "applications/new", element: deferred(<ApplicationWizardPage />) },
         { path: "applications/:id", element: deferred(<ApplicationDetailPage />) },

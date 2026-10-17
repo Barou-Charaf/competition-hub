@@ -1,2 +1,0 @@
-package com.competitionhub.hackathons.dtos.responses;import com.competitionhub.hackathons.entities.Evaluation;import java.math.BigDecimal;import java.util.UUID;
-public record EvaluationResponse(UUID id,UUID projectId,UUID judgeUserId,UUID criterionId,BigDecimal score,String comment){public static EvaluationResponse from(Evaluation e){return new EvaluationResponse(e.getId(),e.getProjectId(),e.getJudgeUserId(),e.getCriterionId(),e.getScore(),e.getComment());}}

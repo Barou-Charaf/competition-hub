@@ -1,7 +1,7 @@
-export type CompetitionType = "SPORT" | "HACKATHON"
+export type CompetitionType = "SPORT"
 export type CompetitionVisibility = "PRIVATE" | "PUBLIC"
 export type CompetitionStatus = "DRAFT" | "REGISTRATION_OPEN" | "REGISTRATION_CLOSED" | "SCHEDULING" | "SCHEDULE_PUBLISHED" | "IN_PROGRESS" | "FINISHED" | "CANCELLED"
-export type ActivityType = "SPORT_MATCH" | "HACKATHON_PITCH" | "HACKATHON_JUDGING" | "MENTORING_SESSION"
+export type ActivityType = "SPORT_MATCH"
 
 export interface Competition {
   id: string
@@ -23,7 +23,6 @@ export interface Competition {
 export interface CompetitionInput {
   name: string
   description: string
-  type: CompetitionType
   startDate: string
   endDate: string
   registrationStart: string

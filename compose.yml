@@ -1,0 +1,54 @@
+services:
+  database:
+     image : postgres:17
+     container_name: database
+     restart: always
+     env_file:
+        - .env
+     environment:
+        POSTGRES_USER: ${DB_USERNAME}
+        POSTGRES_PASSWORD: ${DB_PASSWORD}
+        POSTGRES_DB: competition_hub
+     ports:
+       - "5433:5432"
+     volumes:
+        - postgres-data:/var/lib/postgresql/data
+  mailpit:
+     image: axllent/mailpit:latest
+     container_name: mailpit
+     restart: always
+     ports:
+       - "1025:1025"
+       - "8025:8025"  
+
+  backend:
+      build: 
+        context: .
+        dockerfile: Dockerfile
+      container_name: backend
+      restart: always
+      env_file:
+        - .env
+      ports:
+       - "8080:9090"
+      volumes:
+        - competition-hub-documents:/var/lib/competition-hub/private-documents
+      depends_on:
+        - database
+        - mailpit
+  frontend:
+      build:
+        context: ./frontend
+        dockerfile: Dockerfile
+        args:
+        - VITE_BACKEND_URL=http://localhost:8080
+      container_name: frontend
+      restart: always
+      ports:
+        - "3000:80"
+      depends_on:
+          - backend
+
+volumes:
+  postgres-data:
+  competition-hub-documents:

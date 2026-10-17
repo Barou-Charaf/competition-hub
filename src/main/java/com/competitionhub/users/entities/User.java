@@ -97,6 +97,25 @@ public class User {
         }
     }
 
+    public void updateProfile(String name, Instant now) {
+        String updatedName = requireText(name, "name").trim();
+        if (updatedName.length() > 150) {
+            throw new IllegalArgumentException("Name must not exceed 150 characters.");
+        }
+        if (!this.name.equals(updatedName)) {
+            this.name = updatedName;
+            this.updatedAt = requireNonPastUpdate(now);
+        }
+    }
+
+    public void changePassword(String passwordHash, Instant now) {
+        String updatedHash = requireText(passwordHash, "passwordHash");
+        if (!Objects.equals(this.passwordHash, updatedHash)) {
+            this.passwordHash = updatedHash;
+            this.updatedAt = requireNonPastUpdate(now);
+        }
+    }
+
     public void grantPlatformRole(PlatformRole role, Instant now) {
         if (platformRoles.add(Objects.requireNonNull(role, "role must not be null"))) {
             updatedAt = requireNonPastUpdate(now);

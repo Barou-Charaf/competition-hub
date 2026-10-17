@@ -43,7 +43,12 @@ public class Competition {
         value.maxParticipants=maxParticipants; value.visibility=visibility; value.status=CompetitionStatus.DRAFT;
         value.createdAt=now; value.updatedAt=now; return value;
     }
-    public void openRegistration(Instant now) { require(CompetitionStatus.DRAFT); status=CompetitionStatus.REGISTRATION_OPEN; updatedAt=now; }
+    public void openRegistration(Instant now) {
+        require(CompetitionStatus.DRAFT);
+        status = CompetitionStatus.REGISTRATION_OPEN;
+        if (visibility == CompetitionVisibility.PUBLIC && publishedAt == null) publishedAt = now;
+        updatedAt = now;
+    }
     public void updateDraft(String name,String description,LocalDate startDate,LocalDate endDate,
             Instant registrationStart,Instant registrationEnd,Integer maxParticipants,CompetitionVisibility visibility,Instant now){
         require(CompetitionStatus.DRAFT);

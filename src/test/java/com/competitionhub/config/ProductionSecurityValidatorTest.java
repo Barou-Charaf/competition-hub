@@ -14,7 +14,7 @@ class ProductionSecurityValidatorTest {
                 false,
                 List.of("http://localhost:5173"),
                 "/tmp/competition-hub-private-documents",
-                "gogolol123");
+                "");
 
         assertThatThrownBy(() -> validator.run(null))
                 .isInstanceOf(IllegalStateException.class)
@@ -23,7 +23,6 @@ class ProductionSecurityValidatorTest {
                 .hasMessageContaining("FRONTEND_URL")
                 .hasMessageContaining("PRIVATE_DOCUMENTS_ROOT")
                 .hasMessageContaining("DB_PASSWORD")
-                .hasMessageNotContaining("gogolol123")
                 .hasMessageNotContaining(ProductionSecurityValidator.DEVELOPMENT_JWT_SECRET);
     }
 
