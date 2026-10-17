@@ -25,4 +25,13 @@ public interface RefreshSessionRepository extends JpaRepository<RefreshSession, 
                and session.revokedAt is null
             """)
     int revokeFamily(@Param("familyId") UUID familyId, @Param("now") Instant now);
+
+    @Modifying
+    @Query("""
+            update RefreshSession session
+               set session.revokedAt = :now
+             where session.user.id = :userId
+               and session.revokedAt is null
+            """)
+    int revokeAllForUser(@Param("userId") UUID userId, @Param("now") Instant now);
 }

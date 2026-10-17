@@ -1,3 +1,4 @@
+import { T } from "@/features/i18n/translated-text"
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { Bell, BellOff, CheckCheck, ChevronRight, CircleAlert, LoaderCircle } from "lucide-react"
@@ -9,6 +10,7 @@ import { notificationDestination, notificationIconTone, notificationTime } from 
 import type { Notification } from "@/features/notifications/types/notification"
 import { cn } from "@/lib/utils"
 import { toast } from "sonner"
+import { useI18n } from "@/features/i18n/i18n-provider"
 
 async function refreshNotifications() {
   await queryClient.invalidateQueries({ queryKey: ["notifications"] })
@@ -18,9 +20,10 @@ export function NotificationMenu() {
   const navigate = useNavigate()
   const count = useQuery({ queryKey: ["notifications", "unread-count"], queryFn: getUnreadNotificationCount, refetchInterval: 30_000 })
   const recent = useQuery({ queryKey: ["notifications", "recent"], queryFn: () => listNotifications(0, 5), refetchInterval: 30_000 })
-  const markOne = useMutation({ mutationFn: markNotificationRead, onSuccess: refreshNotifications, onError: () => toast.error("The notification could not be marked as read.") })
-  const markAll = useMutation({ mutationFn: markAllNotificationsRead, onSuccess: refreshNotifications, onError: () => toast.error("Notifications could not be updated.") })
+  const markOne = useMutation({ mutationFn: markNotificationRead, onSuccess: refreshNotifications, onError: () => toast.error(tr("The notification could not be marked as read.")) })
+  const markAll = useMutation({ mutationFn: markAllNotificationsRead, onSuccess: refreshNotifications, onError: () => toast.error(tr("Notifications could not be updated.")) })
   const unreadCount = count.data?.unreadCount ?? 0
+  const { tr } = useI18n()
 
   async function open(notification: Notification) {
     try {
@@ -43,12 +46,12 @@ export function NotificationMenu() {
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="end" className="z-50 w-[min(23rem,calc(100vw-2rem))] overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-xl">
           <div className="flex items-center justify-between border-b px-4 py-3">
-            <div><p className="font-semibold">Notifications</p><p className="text-xs text-muted-foreground">{unreadCount ? `${unreadCount} unread` : "You are all caught up"}</p></div>
-            {unreadCount > 0 && <Button disabled={markAll.isPending} size="sm" variant="ghost" onClick={() => markAll.mutate()}>{markAll.isPending ? <LoaderCircle className="size-3.5 animate-spin" /> : <CheckCheck className="size-3.5" />}Read all</Button>}
+            <div><p className="font-semibold">{tr("Notifications")}</p><p className="text-xs text-muted-foreground">{unreadCount ? tr("{{count}} unread", { count: unreadCount }) : tr("You are all caught up")}</p></div>
+            {unreadCount > 0 && <Button disabled={markAll.isPending} size="sm" variant="ghost" onClick={() => markAll.mutate()}>{markAll.isPending ? <LoaderCircle className="size-3.5 animate-spin" /> : <CheckCheck className="size-3.5" />}<T>Read all</T></Button>}
           </div>
           <div className="max-h-96 overflow-y-auto p-1.5">
-            {(recent.isPending || count.isPending) && <div className="flex items-center justify-center gap-2 p-8 text-sm text-muted-foreground" role="status"><LoaderCircle className="size-4 animate-spin" />Loading notifications…</div>}
-            {(recent.isError || count.isError) && <div className="flex items-start gap-2 p-4 text-sm text-destructive"><CircleAlert className="mt-0.5 size-4 shrink-0" />Notifications could not be loaded.</div>}
+            {(recent.isPending || count.isPending) && <div className="flex items-center justify-center gap-2 p-8 text-sm text-muted-foreground" role="status"><LoaderCircle className="size-4 animate-spin" />{tr("Loading notifications…")}</div>}
+            {(recent.isError || count.isError) && <div className="flex items-start gap-2 p-4 text-sm text-destructive"><CircleAlert className="mt-0.5 size-4 shrink-0" />{tr("Notifications could not be loaded.")}</div>}
             {recent.data?.content.map((notification) => (
               <DropdownMenu.Item key={notification.id} onSelect={() => void open(notification)} className={cn("flex cursor-default items-start gap-3 rounded-lg px-3 py-3 outline-none focus:bg-accent", !notification.read && "bg-primary/[0.06]") }>
                 <span className={cn("mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg", notificationIconTone(notification.type))}><Bell className="size-4" /></span>
@@ -56,9 +59,9 @@ export function NotificationMenu() {
                 {notificationDestination(notification) && <ChevronRight className="mt-2 size-4 shrink-0 text-muted-foreground" />}
               </DropdownMenu.Item>
             ))}
-            {recent.data?.content.length === 0 && <div className="p-8 text-center"><BellOff className="mx-auto size-7 text-muted-foreground" /><p className="mt-2 text-sm font-medium">No notifications yet</p></div>}
+            {recent.data?.content.length === 0 && <div className="p-8 text-center"><BellOff className="mx-auto size-7 text-muted-foreground" /><p className="mt-2 text-sm font-medium">{tr("No notifications yet")}</p></div>}
           </div>
-          <DropdownMenu.Item onSelect={() => navigate("/notifications")} className="flex cursor-default items-center justify-center border-t px-4 py-3 text-sm font-medium text-primary outline-none focus:bg-accent">View all notifications</DropdownMenu.Item>
+          <DropdownMenu.Item onSelect={() => navigate("/notifications")} className="flex cursor-default items-center justify-center border-t px-4 py-3 text-sm font-medium text-primary outline-none focus:bg-accent">{tr("View all notifications")}</DropdownMenu.Item>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

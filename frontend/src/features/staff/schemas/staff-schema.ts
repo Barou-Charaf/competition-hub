@@ -2,7 +2,7 @@ import { z } from "zod"
 
 export const staffAssignmentSchema = z.object({
   userId: z.string().uuid("Enter the verified user's valid ID."),
-  role: z.enum(["REFEREE", "JUDGE", "MENTOR", "MODERATOR"]),
+  role: z.enum(["REFEREE", "JUDGE", "MODERATOR"]),
 })
 
 export const staffAvailabilitySchema = z.object({

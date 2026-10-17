@@ -37,7 +37,7 @@ data/
 private-documents/
 verification-documents/
 uploads/
-storage/
+/storage/
 .competition-hub/
 
 # Database files, dumps, and backups. Flyway source migrations remain included.
@@ -133,6 +133,3 @@ $RECYCLE.BIN/
 *.tgz
 *.7z
 *.rar
-
-# Keep documentation out of Git history.
-docs/

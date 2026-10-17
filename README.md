@@ -6,11 +6,10 @@ Java 17/Spring Boot modular-monolith backend for a multi-organization competitio
 
 - Local authentication, real email verification, JWT access tokens, rotating refresh sessions, and logout
 - Organization applications, private documents, platform review, memberships, invitations, notifications, and audit
-- Generic competitions, participants, staff, venues, resources, stages, and activities
+- Sports competitions, participants, staff, venues, resources, stages, and activities
 - Sports fixtures, results, knockout progression, and calculated standings
 - Deterministic scheduling with resources, participants, staff, versioning, disruptions, and comparison
-- Hackathon projects, deadlines, pitches, judging, weighted evaluation, and ranking
-- Public competition catalog and detail pages, schedule/standings/ranking APIs, and verified guest applications without an account
+- Public competition catalog and detail pages, schedule/standings APIs, and verified guest applications without an account
 
 The code is feature-first. Every feature owns its entities, repositories, services, controllers, and DTOs. REST controllers never expose JPA entities.
 

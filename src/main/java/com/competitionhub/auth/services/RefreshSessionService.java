@@ -63,6 +63,11 @@ public class RefreshSessionService {
                 .ifPresent(session -> session.revoke(clock.instant()));
     }
 
+    @Transactional
+    public void revokeAllForUser(UUID userId) {
+        repository.revokeAllForUser(userId, clock.instant());
+    }
+
     private IssuedRefreshSession create(User user, UUID familyId, Instant now) {
         String rawToken = tokenGenerator.generate();
         RefreshSession session = repository.saveAndFlush(RefreshSession.create(

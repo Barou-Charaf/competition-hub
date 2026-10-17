@@ -1,7 +1,47 @@
-package com.competitionhub.competitions.controllers;import com.competitionhub.competitions.dtos.responses.CompetitionResponse;import com.competitionhub.competitions.services.CompetitionService;import com.competitionhub.hackathons.dtos.responses.HackathonRankingResponse;import com.competitionhub.hackathons.services.HackathonService;import com.competitionhub.scheduling.dtos.responses.ScheduleResponse;import com.competitionhub.scheduling.services.SchedulingApplicationService;import com.competitionhub.sports.dtos.responses.StandingResponse;import com.competitionhub.sports.services.SportsService;import java.util.*;import lombok.RequiredArgsConstructor;import org.springframework.data.domain.*;import org.springframework.data.web.PageableDefault;import org.springframework.web.bind.annotation.*;
-@RestController @RequestMapping("/api/public/competitions") @RequiredArgsConstructor public class PublicCompetitionController{private final CompetitionService competitions;private final SchedulingApplicationService schedules;private final SportsService sports;private final HackathonService hackathons;
- @GetMapping public Page<CompetitionResponse>list(@PageableDefault Pageable p){return competitions.publicList(p);}
- @GetMapping("/{slug}")public CompetitionResponse get(@PathVariable String slug){return competitions.publicBySlug(slug);}
- @GetMapping("/{id}/schedule")public ScheduleResponse schedule(@PathVariable UUID id){return schedules.publicCurrent(id);}
- @GetMapping("/{id}/standings")public List<StandingResponse>standings(@PathVariable UUID id){return sports.publicStandings(id);}
- @GetMapping("/{id}/hackathon-ranking")public List<HackathonRankingResponse>ranking(@PathVariable UUID id){return hackathons.publicRanking(id);}}
+package com.competitionhub.competitions.controllers;
+
+import com.competitionhub.competitions.dtos.responses.CompetitionResponse;
+import com.competitionhub.competitions.services.CompetitionService;
+import com.competitionhub.scheduling.dtos.responses.ScheduleResponse;
+import com.competitionhub.scheduling.services.SchedulingApplicationService;
+import com.competitionhub.sports.dtos.responses.StandingResponse;
+import com.competitionhub.sports.services.SportsService;
+import java.util.List;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/public/competitions")
+@RequiredArgsConstructor
+public class PublicCompetitionController {
+    private final CompetitionService competitions;
+    private final SchedulingApplicationService schedules;
+    private final SportsService sports;
+
+    @GetMapping
+    public Page<CompetitionResponse> list(@PageableDefault Pageable pageable) {
+        return competitions.publicList(pageable);
+    }
+
+    @GetMapping("/{slug}")
+    public CompetitionResponse get(@PathVariable String slug) {
+        return competitions.publicBySlug(slug);
+    }
+
+    @GetMapping("/{id}/schedule")
+    public ScheduleResponse schedule(@PathVariable UUID id) {
+        return schedules.publicCurrent(id);
+    }
+
+    @GetMapping("/{id}/standings")
+    public List<StandingResponse> standings(@PathVariable UUID id) {
+        return sports.publicStandings(id);
+    }
+}

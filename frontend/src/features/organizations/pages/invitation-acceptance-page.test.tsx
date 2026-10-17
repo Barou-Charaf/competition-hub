@@ -7,7 +7,7 @@ vi.mock("@/features/auth/components/auth-provider", () => ({ useAuth: vi.fn() })
 
 describe("invitation acceptance page", () => {
   it("shows a valid invitation and preserves the link through sign-in and registration", async () => {
-    vi.mocked(useAuth).mockReturnValue({ status: "anonymous", user: null, bootstrapError: null, establishSession: vi.fn(), clearSession: vi.fn() })
+    vi.mocked(useAuth).mockReturnValue({ status: "anonymous", user: null, bootstrapError: null, establishSession: vi.fn(), updateAuthenticatedUser: vi.fn(), clearSession: vi.fn() })
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
       organizationName: "Atlas Club", targetRole: "STAFF", maskedEmail: "m***@example.com", expiresAt: "2026-09-02T10:00:00Z",
     }), { status: 200, headers: { "Content-Type": "application/json" } })))

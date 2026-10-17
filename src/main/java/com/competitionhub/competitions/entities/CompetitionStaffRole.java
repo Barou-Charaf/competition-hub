@@ -1,2 +1,2 @@
 package com.competitionhub.competitions.entities;
-public enum CompetitionStaffRole { REFEREE, JUDGE, MENTOR, MODERATOR }
+public enum CompetitionStaffRole { REFEREE, JUDGE, MODERATOR }

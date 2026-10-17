@@ -14,13 +14,19 @@ import com.competitionhub.competitions.entities.CompetitionStatus;
 import com.competitionhub.competitions.repositories.CompetitionActivityRepository;
 import com.competitionhub.competitions.services.CompetitionService;
 import com.competitionhub.exceptions.ConflictException;
+import com.competitionhub.exceptions.BadRequestException;
 import com.competitionhub.participants.entities.CompetitionParticipant;
 import com.competitionhub.participants.repositories.CompetitionParticipantRepository;
 import com.competitionhub.sports.entities.CompetitionFormat;
+import com.competitionhub.sports.entities.CombatDrawResolution;
+import com.competitionhub.sports.entities.CombatScoringSystem;
 import com.competitionhub.sports.entities.MatchStatus;
 import com.competitionhub.sports.entities.Sport;
 import com.competitionhub.sports.entities.SportMatch;
 import com.competitionhub.sports.entities.SportsCompetitionConfig;
+import com.competitionhub.sports.entities.SportCategory;
+import com.competitionhub.sports.dtos.requests.CombatRulesRequest;
+import com.competitionhub.sports.dtos.requests.SportsConfigRequest;
 import com.competitionhub.sports.repositories.SportMatchRepository;
 import com.competitionhub.sports.repositories.SportRepository;
 import com.competitionhub.sports.repositories.SportsCompetitionConfigRepository;
@@ -111,6 +117,43 @@ class SportsServiceTest {
         assertThatThrownBy(() -> service().generate(ACTOR, COMPETITION))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("Close registration");
+    }
+
+    @Test
+    void configuresACombatSportWithStructuredRules() {
+        when(competitions.requireManage(ACTOR, COMPETITION)).thenReturn(competition);
+        when(competition.getType()).thenReturn(com.competitionhub.competitions.entities.CompetitionType.SPORT);
+        when(competition.getStatus()).thenReturn(CompetitionStatus.DRAFT);
+        when(competition.getOrganizationId()).thenReturn(UUID.randomUUID());
+        when(sports.findByCode("BOXING")).thenReturn(Optional.of(sport));
+        when(sport.getId()).thenReturn(UUID.randomUUID());
+        when(sport.getCategory()).thenReturn(SportCategory.COMBAT);
+        CombatRulesRequest rules = new CombatRulesRequest("Club boxing", CombatScoringSystem.TEN_POINT_MUST,
+                CombatDrawResolution.JUDGES_DECISION, 3, 120, 60, true, true,
+                List.of("Lightweight", "Welterweight"));
+        SportsConfigRequest request = new SportsConfigRequest("boxing", CompetitionFormat.KNOCKOUT,
+                8, 60, 3, 1, 0, rules);
+
+        service().configure(ACTOR, COMPETITION, request);
+
+        verify(configs).save(org.mockito.ArgumentMatchers.argThat(saved ->
+                saved.getCombatScoringSystem() == CombatScoringSystem.TEN_POINT_MUST
+                        && saved.getWeightDivisions().equals(List.of("Lightweight", "Welterweight"))));
+    }
+
+    @Test
+    void rejectsCombatSportWithoutCombatRules() {
+        when(competitions.requireManage(ACTOR, COMPETITION)).thenReturn(competition);
+        when(competition.getType()).thenReturn(com.competitionhub.competitions.entities.CompetitionType.SPORT);
+        when(competition.getStatus()).thenReturn(CompetitionStatus.DRAFT);
+        when(sports.findByCode("JUDO")).thenReturn(Optional.of(sport));
+        when(sport.getCategory()).thenReturn(SportCategory.COMBAT);
+        SportsConfigRequest request = new SportsConfigRequest("JUDO", CompetitionFormat.KNOCKOUT,
+                5, 60, 3, 1, 0, null);
+
+        assertThatThrownBy(() -> service().configure(ACTOR, COMPETITION, request))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Combat rules");
     }
 
     private SportsService service() {

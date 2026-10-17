@@ -3,7 +3,6 @@ import { z } from "zod"
 export const competitionSchema = z.object({
   name: z.string().trim().min(1, "Competition name is required.").max(180, "Use no more than 180 characters."),
   description: z.string().trim().min(1, "Description is required.").max(5000, "Use no more than 5,000 characters."),
-  type: z.enum(["SPORT", "HACKATHON"]),
   startDate: z.string().min(1, "Start date is required."),
   endDate: z.string().min(1, "End date is required."),
   registrationStart: z.string().min(1, "Registration start is required."),

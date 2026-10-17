@@ -1,1 +1,0 @@
-package com.competitionhub.hackathons.repositories;import com.competitionhub.hackathons.entities.HackathonConfig;import java.util.UUID;import org.springframework.data.jpa.repository.JpaRepository;public interface HackathonConfigRepository extends JpaRepository<HackathonConfig,UUID>{}

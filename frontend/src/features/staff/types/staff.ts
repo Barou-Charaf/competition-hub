@@ -1,4 +1,4 @@
-export type CompetitionStaffRole = "REFEREE" | "JUDGE" | "MENTOR" | "MODERATOR"
+export type CompetitionStaffRole = "REFEREE" | "JUDGE" | "MODERATOR"
 export type AvailabilityType = "AVAILABLE" | "UNAVAILABLE"
 
 export interface CompetitionStaff {

@@ -18,7 +18,7 @@ vi.mock("@/features/sports/api/sports-api", () => ({
 vi.mock("@/features/competitions/api/competitions-api", () => ({ listCompetitionActivities: (...args: unknown[]) => mockActivities(...args) }))
 
 const competition: Competition = { id: "competition-1", organizationId: "organization-1", name: "Atlas Cup", slug: "atlas-cup", description: "Regional cup", type: "SPORT", startDate: "2026-10-10", endDate: "2026-10-12", registrationStart: "2026-09-01T09:00:00Z", registrationEnd: "2026-10-01T18:00:00Z", maxParticipants: 16, visibility: "PRIVATE", status: "DRAFT", version: 0 }
-const config = { competitionId: "competition-1", sportCode: "FOOTBALL", sportName: "Football", format: "ROUND_ROBIN", matchDurationMinutes: 90, minimumRestMinutes: 60, winPoints: 3, drawPoints: 1, lossPoints: 0 }
+const config = { competitionId: "competition-1", sportCode: "FOOTBALL", sportName: "Football", sportCategory: "TEAM", requiredResourceType: "FIELD", format: "ROUND_ROBIN", matchDurationMinutes: 90, minimumRestMinutes: 60, winPoints: 3, drawPoints: 1, lossPoints: 0, combatRules: null }
 
 describe("sports operations panel", () => {
   beforeEach(() => {

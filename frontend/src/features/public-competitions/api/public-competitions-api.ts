@@ -1,7 +1,6 @@
 import { apiRequest } from "@/lib/api-client"
 import type { ApiPage } from "@/lib/page"
 import type { Competition } from "@/features/competitions/types/competition"
-import type { HackathonRanking } from "@/features/hackathons/types/hackathon"
 import type { Schedule } from "@/features/scheduling/types/scheduling"
 import type { Standing } from "@/features/sports/types/sports"
 import type { GuestRegistrationInput, GuestRegistrationOptions, GuestRegistrationStatus } from "@/features/public-competitions/types/public-competition"
@@ -29,6 +28,3 @@ export const getPublicSchedule = (competitionId: string) =>
 
 export const getPublicStandings = (competitionId: string) =>
   apiRequest<Standing[]>(`/api/public/competitions/${competitionId}/standings`)
-
-export const getPublicHackathonRanking = (competitionId: string) =>
-  apiRequest<HackathonRanking[]>(`/api/public/competitions/${competitionId}/hackathon-ranking`)
