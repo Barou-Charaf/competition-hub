@@ -12,7 +12,11 @@ Use the `prod` Spring profile only behind HTTPS. The profile disables Swagger UI
 - production SMTP settings with authentication and STARTTLS
 - `REFRESH_COOKIE_SECURE=true` (the production profile already supplies this)
 
-Do not set `PLATFORM_ADMIN_EMAIL` permanently. Use it to grant the first verified administrator, confirm the grant, then remove it from the runtime environment.
+For the first deployment only, set `PLATFORM_ADMIN_NAME`, `PLATFORM_ADMIN_EMAIL`, and
+`PLATFORM_ADMIN_PASSWORD` together. Startup creates the enabled, email-verified administrator
+when that email is absent. Confirm that the account can sign in, then remove all three bootstrap
+variables—especially the plaintext password—from the deployment environment. The existing
+database account and its password hash are not removed or reset.
 
 ## Reverse proxy and frontend
 

@@ -138,6 +138,7 @@ For tenant privacy, many unauthorized organization resources deliberately return
 |---|---|---|
 | `POST /api/organizations/{org}/venues` | Competition manager | Creates a venue owned by the organization. |
 | `GET /api/organizations/{org}/venues` | Organization member | Lists organization venues with paging. |
+| `GET /api/organizations/{org}/venue-suggestions?query=...&language=en\|fr\|ar` | Competition manager | Proxies a debounced Geoapify autocomplete search without exposing the provider API key to the browser. It returns localized venue names, formatted addresses, cities, and coordinates; the Morocco filter is configurable through `GEOAPIFY_COUNTRY_CODE`. |
 | `POST /api/venues/{venue}/resources` | Competition manager | Adds a schedulable resource, such as a field, court, mat, or ring, to a venue. |
 | `GET /api/organizations/{org}/resources` | Organization member | Lists active and inactive organization resources with paging. |
 | `PATCH /api/resources/{resource}/status` | Competition manager | Changes scheduling eligibility to `ACTIVE`, `UNAVAILABLE`, or `RETIRED` and records the action in the organization audit log. |

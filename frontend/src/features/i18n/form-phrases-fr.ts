@@ -242,5 +242,11 @@ export const formPhrasesFr: Record<string, string> = {
   "Unverified": "Non vérifié",
   "Platform Admin": "Administrateur de la plateforme",
   "Full name": "Nom complet",
+  "Find a venue": "Rechercher un site",
+  "Search by venue name or address…": "Rechercher par nom ou adresse du site…",
+  "Select a suggestion to fill the venue details, then review them before creating it.": "Sélectionnez une suggestion pour remplir les informations du site, puis vérifiez-les avant de le créer.",
+  "Searching places…": "Recherche de lieux…",
+  "Place suggestions could not be loaded. You can still enter the venue manually.": "Impossible de charger les suggestions. Vous pouvez toujours saisir le site manuellement.",
+  "No matching places found.": "Aucun lieu correspondant trouvé.",
+  "Powered by Geoapify": "Propulsé par Geoapify",
 }
-

@@ -1,4 +1,115 @@
 package com.competitionhub.config;
-import com.competitionhub.users.entities.PlatformRole;import com.competitionhub.users.repositories.UserRepository;import com.competitionhub.users.services.EmailNormalizer;import java.time.Clock;import lombok.RequiredArgsConstructor;import lombok.extern.slf4j.Slf4j;import org.springframework.beans.factory.annotation.Value;import org.springframework.boot.ApplicationArguments;import org.springframework.boot.ApplicationRunner;import org.springframework.stereotype.Component;import org.springframework.transaction.annotation.Transactional;
-@Component @RequiredArgsConstructor @Slf4j public class PlatformAdminBootstrap implements ApplicationRunner{private final UserRepository users;private final EmailNormalizer normalizer;private final Clock clock;@Value("${app.bootstrap.platform-admin-email:}")private String configuredEmail;
- @Override @Transactional public void run(ApplicationArguments args){if(configuredEmail==null||configuredEmail.isBlank())return;users.findByEmail(normalizer.normalize(configuredEmail)).filter(u->u.isEnabled()&&u.isEmailVerified()).ifPresentOrElse(u->{if(!u.getPlatformRoles().contains(PlatformRole.PLATFORM_ADMIN)){u.grantPlatformRole(PlatformRole.PLATFORM_ADMIN,clock.instant());log.info("Configured verified user was granted the platform administrator role.");}},()->log.warn("PLATFORM_ADMIN_EMAIL does not identify an enabled, verified account."));}}
+
+import com.competitionhub.users.entities.PlatformRole;
+import com.competitionhub.users.entities.User;
+import com.competitionhub.users.repositories.UserRepository;
+import com.competitionhub.users.services.EmailNormalizer;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+@Component
+@Slf4j
+public class PlatformAdminBootstrap implements ApplicationRunner {
+
+    private static final int MINIMUM_PASSWORD_LENGTH = 12;
+    private static final int MAXIMUM_PASSWORD_LENGTH = 72;
+
+    private final UserRepository users;
+    private final EmailNormalizer emailNormalizer;
+    private final PasswordEncoder passwordEncoder;
+    private final Clock clock;
+    private final String configuredName;
+    private final String configuredEmail;
+    private final String configuredPassword;
+
+    public PlatformAdminBootstrap(
+            UserRepository users,
+            EmailNormalizer emailNormalizer,
+            PasswordEncoder passwordEncoder,
+            Clock clock,
+            @Value("${app.bootstrap.platform-admin-name:}") String configuredName,
+            @Value("${app.bootstrap.platform-admin-email:}") String configuredEmail,
+            @Value("${app.bootstrap.platform-admin-password:}") String configuredPassword) {
+        this.users = users;
+        this.emailNormalizer = emailNormalizer;
+        this.passwordEncoder = passwordEncoder;
+        this.clock = clock;
+        this.configuredName = configuredName;
+        this.configuredEmail = configuredEmail;
+        this.configuredPassword = configuredPassword;
+    }
+
+    @Override
+    @Transactional
+    public void run(ApplicationArguments arguments) {
+        if (allConfigurationIsBlank()) {
+            log.info("Platform administrator bootstrap is disabled.");
+            return;
+        }
+        validateConfiguration();
+
+        String normalizedEmail = emailNormalizer.normalize(configuredEmail);
+        Instant now = clock.instant();
+        Optional<User> existingUser = users.findByEmail(normalizedEmail);
+
+        if (existingUser.isPresent()) {
+            ensureExistingUserIsAdministrator(existingUser.orElseThrow(), now);
+            return;
+        }
+
+        User administrator = User.createLocal(
+                configuredName,
+                normalizedEmail,
+                passwordEncoder.encode(configuredPassword),
+                now);
+        administrator.markEmailVerified(now);
+        administrator.grantPlatformRole(PlatformRole.PLATFORM_ADMIN, now);
+        users.saveAndFlush(administrator);
+        log.info("Initial platform administrator account was created for the configured email.");
+    }
+
+    private void ensureExistingUserIsAdministrator(User user, Instant now) {
+        if (!user.isEnabled()) {
+            throw new IllegalStateException(
+                    "PLATFORM_ADMIN_EMAIL belongs to a disabled account. Enable it before starting the application.");
+        }
+        user.markEmailVerified(now);
+        user.grantPlatformRole(PlatformRole.PLATFORM_ADMIN, now);
+        log.info("The configured platform administrator account already exists; its password was not changed.");
+    }
+
+    private boolean allConfigurationIsBlank() {
+        return isBlank(configuredName) && isBlank(configuredEmail) && isBlank(configuredPassword);
+    }
+
+    private void validateConfiguration() {
+        if (isBlank(configuredName) || isBlank(configuredEmail) || isBlank(configuredPassword)) {
+            throw new IllegalStateException(
+                    "Set PLATFORM_ADMIN_NAME, PLATFORM_ADMIN_EMAIL, and PLATFORM_ADMIN_PASSWORD together, "
+                            + "or leave all three empty to disable administrator bootstrap.");
+        }
+        if (configuredName.trim().length() > 150) {
+            throw new IllegalStateException("PLATFORM_ADMIN_NAME must not exceed 150 characters.");
+        }
+        if (configuredEmail.trim().length() > 320 || !configuredEmail.contains("@")) {
+            throw new IllegalStateException("PLATFORM_ADMIN_EMAIL must be a valid email address.");
+        }
+        if (configuredPassword.length() < MINIMUM_PASSWORD_LENGTH
+                || configuredPassword.length() > MAXIMUM_PASSWORD_LENGTH) {
+            throw new IllegalStateException(
+                    "PLATFORM_ADMIN_PASSWORD must contain between 12 and 72 characters.");
+        }
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+}

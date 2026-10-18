@@ -84,12 +84,20 @@ springdoc:
     tags-sorter: alpha
 
 app:
+  integrations:
+    geoapify:
+      # Server-side place autocomplete. Keep the real key in the runtime environment.
+      api-key: ${GEOAPIFY_API_KEY:}
+      base-url: ${GEOAPIFY_BASE_URL:https://api.geoapify.com}
+      # Empty allows global results; "ma" limits suggestions to Morocco.
+      country-code: ${GEOAPIFY_COUNTRY_CODE:ma}
   bootstrap:
-    # PLATFORM_ADMIN_EMAIL: exact email of an existing enabled and verified user to grant
-    # PLATFORM_ADMIN at startup. Register and verify the account first, set this value,
-    # restart the backend, and log in again to receive a JWT containing the new role.
-    # An empty value disables the bootstrap. It never creates an account or bypasses verification.
+    # These three variables create the initial verified platform administrator when its
+    # configured email does not exist. They never reset an existing account's password.
+    # Leave all three empty to disable bootstrap after the first administrator is created.
+    platform-admin-name: ${PLATFORM_ADMIN_NAME:}
     platform-admin-email: ${PLATFORM_ADMIN_EMAIL:}
+    platform-admin-password: ${PLATFORM_ADMIN_PASSWORD:}
   storage:
     # PRIVATE_DOCUMENTS_ROOT: private server-side directory for organization-application files.
     # Use a persistent, access-restricted absolute directory in production.
