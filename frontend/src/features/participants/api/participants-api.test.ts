@@ -26,10 +26,10 @@ describe("participant API", () => {
 
     await approveParticipant("competition-1", "participant-1")
     await rejectParticipant("competition-1", "participant-1", "Eligibility could not be verified.")
-    await addParticipantMember("competition-1", "participant-1", "11111111-1111-1111-1111-111111111111", "PLAYER")
+    await addParticipantMember("competition-1", "participant-1", "player@example.com", "PLAYER")
 
     expect(fetchMock.mock.calls[0]?.[0]).toContain("/approve")
     expect(fetchMock.mock.calls[1]?.[1]?.body).toBe(JSON.stringify({ reason: "Eligibility could not be verified." }))
-    expect(fetchMock.mock.calls[2]?.[1]?.body).toBe(JSON.stringify({ userId: "11111111-1111-1111-1111-111111111111", role: "PLAYER" }))
+    expect(fetchMock.mock.calls[2]?.[1]?.body).toBe(JSON.stringify({ email: "player@example.com", role: "PLAYER" }))
   })
 })

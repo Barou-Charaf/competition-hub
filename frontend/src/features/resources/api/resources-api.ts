@@ -1,6 +1,6 @@
 import { apiRequest } from "@/lib/api-client"
 import type { ApiPage } from "@/lib/page"
-import type { ResourceAvailability, ResourceAvailabilityType, ResourceStatus, SchedulableResource, Venue } from "@/features/resources/types/resource"
+import type { ResourceAvailability, ResourceAvailabilityType, ResourceStatus, SchedulableResource, Venue, VenueSuggestion } from "@/features/resources/types/resource"
 
 export function listOrganizationVenues(organizationId: string, page = 0, size = 50) {
   return apiRequest<ApiPage<Venue>>(`/api/organizations/${organizationId}/venues?page=${page}&size=${size}`)
@@ -8,6 +8,11 @@ export function listOrganizationVenues(organizationId: string, page = 0, size = 
 
 export function createVenue(organizationId: string, input: { name: string; address: string; city: string; latitude: number | null; longitude: number | null; description: string }) {
   return apiRequest<Venue>(`/api/organizations/${organizationId}/venues`, { method: "POST", body: JSON.stringify(input) })
+}
+
+export function searchVenueSuggestions(organizationId: string, query: string, language: "en" | "fr" | "ar") {
+  const parameters = new URLSearchParams({ query, language })
+  return apiRequest<VenueSuggestion[]>(`/api/organizations/${organizationId}/venue-suggestions?${parameters}`)
 }
 
 export function listOrganizationResources(organizationId: string, page = 0, size = 100) {

@@ -34,8 +34,8 @@ export function listParticipantMembers(competitionId: string, participantId: str
   return apiRequest<ParticipantMember[]>(`/api/competitions/${competitionId}/participants/${participantId}/members`)
 }
 
-export function addParticipantMember(competitionId: string, participantId: string, userId: string, role: string) {
-  return apiRequest<ParticipantMember>(`/api/competitions/${competitionId}/participants/${participantId}/members`, { method: "POST", body: JSON.stringify({ userId, role }) })
+export function addParticipantMember(competitionId: string, participantId: string, email: string, role: string) {
+  return apiRequest<ParticipantMember>(`/api/competitions/${competitionId}/participants/${participantId}/members`, { method: "POST", body: JSON.stringify({ email, role }) })
 }
 
 export function removeParticipantMember(competitionId: string, participantId: string, memberId: string) {

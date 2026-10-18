@@ -71,6 +71,7 @@ export interface InvitationAcceptance {
 export interface OrganizationAuditLog {
   id: string
   actorUserId: string
+  actorName: string | null
   action: string
   entityType: string
   entityId: string

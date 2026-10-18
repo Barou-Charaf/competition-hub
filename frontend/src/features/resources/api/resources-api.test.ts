@@ -1,4 +1,4 @@
-import { addResourceAvailability, changeResourceStatus, createResource, createVenue, removeResourceAvailability } from "@/features/resources/api/resources-api"
+import { addResourceAvailability, changeResourceStatus, createResource, createVenue, removeResourceAvailability, searchVenueSuggestions } from "@/features/resources/api/resources-api"
 import { resetApiClientForTests } from "@/lib/api-client"
 
 describe("resources API", () => {
@@ -38,5 +38,19 @@ describe("resources API", () => {
     expect(fetchMock.mock.calls[1]?.[0]).toContain("/api/resources/resource-1/availability")
     expect(fetchMock.mock.calls[2]?.[0]).toContain("/api/resources/resource-1/availability/availability-1")
     expect(fetchMock.mock.calls[2]?.[1]).toMatchObject({ method: "DELETE" })
+  })
+
+  it("searches localized venue suggestions through the backend proxy", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(JSON.stringify([]), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    }))
+    vi.stubGlobal("fetch", fetchMock)
+
+    await searchVenueSuggestions("organization-1", "Stade Beni Mellal", "fr")
+
+    expect(fetchMock.mock.calls[0]?.[0]).toContain("/api/organizations/organization-1/venue-suggestions?")
+    expect(fetchMock.mock.calls[0]?.[0]).toContain("query=Stade+Beni+Mellal")
+    expect(fetchMock.mock.calls[0]?.[0]).toContain("language=fr")
   })
 })

@@ -6,7 +6,7 @@ export const participantRegistrationSchema = z.object({
 })
 
 export const participantMemberSchema = z.object({
-  userId: z.string().uuid("Enter the existing user's valid ID."),
+  email: z.string().trim().min(1, "Email is required.").email("Enter a valid email address."),
   role: z.string().trim().min(1, "Member role is required.").max(30, "Use no more than 30 characters.").regex(/^[A-Za-z][A-Za-z0-9_-]*$/, "Use letters, numbers, underscores, or hyphens."),
 })
 

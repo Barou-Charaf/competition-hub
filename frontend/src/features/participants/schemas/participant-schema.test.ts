@@ -6,9 +6,9 @@ describe("participant validation", () => {
     expect(participantRegistrationSchema.safeParse({ type: "TEAM", displayName: " " }).success).toBe(false)
   })
 
-  it("requires a real user UUID and a safe team role", () => {
-    expect(participantMemberSchema.safeParse({ userId: "11111111-1111-1111-1111-111111111111", role: "PLAYER_1" }).success).toBe(true)
-    expect(participantMemberSchema.safeParse({ userId: "not-an-id", role: "invalid role" }).success).toBe(false)
+  it("requires an account email and a safe team role", () => {
+    expect(participantMemberSchema.safeParse({ email: "player@example.com", role: "PLAYER_1" }).success).toBe(true)
+    expect(participantMemberSchema.safeParse({ email: "not-an-email", role: "invalid role" }).success).toBe(false)
   })
 
   it("requires a bounded rejection reason", () => {

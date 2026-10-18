@@ -22,7 +22,22 @@ The code is feature-first. Every feature owns its entities, repositories, servic
 
 ## Local database
 
-Use `.env.example` as the environment-variable reference. Spring does not automatically load `.env`; export the variables or configure the IDE. Generate a random base64-encoded JWT secret and set secure refresh cookies behind HTTPS. Mail may point to Mailpit locally or a real SMTP provider.
+Copy `.env.example` to `.env` and replace its placeholder secrets. Direct local Maven runs
+load this file automatically. Start PostgreSQL and Mailpit with:
+
+```bash
+docker compose up -d database mailpit
+mvn spring-boot:run
+```
+
+The host connects to PostgreSQL on port `5433`; the Compose backend uses the internal
+`database:5432` address. Generate a random base64-encoded JWT secret and set secure refresh
+cookies behind HTTPS.
+
+`DB_PASSWORD` authenticates the backend to PostgreSQL; it is unrelated to the platform
+administrator's login password. PostgreSQL initialization variables only apply when its data
+volume is first created. Changing `DB_PASSWORD` later requires changing the PostgreSQL role's
+password to the same value rather than merely editing `.env`.
 
 The configured database role must be allowed to install the PostgreSQL `citext` extension during the first Flyway migration. In managed production environments, a database administrator may install this extension in advance.
 
@@ -40,7 +55,16 @@ Useful development URLs after startup:
 
 The complete endpoint-by-endpoint role and behavior guide is in [docs/API_ENDPOINTS.md](docs/API_ENDPOINTS.md).
 
-To bootstrap the first platform reviewer, register and verify a user, set `PLATFORM_ADMIN_EMAIL` to that email, restart, then log in again.
+Venue creation supports server-side Geoapify autocomplete when `GEOAPIFY_API_KEY` is set.
+`GEOAPIFY_COUNTRY_CODE` defaults to `ma`; leave it empty to allow global suggestions. The API
+key remains in the backend environment and is never included in the frontend bundle.
+
+To create the first platform administrator automatically, set `PLATFORM_ADMIN_NAME`,
+`PLATFORM_ADMIN_EMAIL`, and `PLATFORM_ADMIN_PASSWORD` before the first backend start. The
+account is created enabled and email-verified with the `PLATFORM_ADMIN` role. Later starts
+look up the email before requiring creation credentials and never compare or reset the stored
+password from `.env`. After confirming login, remove all three bootstrap variables; normal
+login and password changes use only the hash stored in the database.
 
 ## Test
 
