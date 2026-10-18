@@ -102,7 +102,7 @@ For tenant privacy, many unauthorized organization resources deliberately return
 | `DELETE /api/organizations/{organizationId}/invitations/{invitationId}` | Organization manager | Revokes a pending invitation. |
 | `GET /api/invitations/{token}` | Public | Shows a safe invitation preview with a masked email address; it does not accept the invitation. |
 | `POST /api/invitations/{token}/accept` | Verified authenticated invited user | Accepts the invitation only when the signed-in email matches the invited email, then creates the membership. |
-| `GET /api/organizations/{organizationId}/audit-logs` | Organization manager | Returns the organization's audit trail as a pageable, newest-first list. |
+| `GET /api/organizations/{organizationId}/audit-logs` | Organization manager | Returns the organization's audit trail as a pageable, newest-first list. Each item preserves `actorUserId` for traceability and also returns `actorName` for human-readable interfaces. |
 
 ## Competitions
 
@@ -129,7 +129,7 @@ For tenant privacy, many unauthorized organization resources deliberately return
 | `POST /api/competitions/{competitionId}/participants/{id}/reject` | Competition manager | Rejects a pending participant and stores the reason. |
 | `POST /api/competitions/{competitionId}/participants/{id}/withdraw` | Participant owner | Withdraws the owner's own participant registration. |
 | `GET /api/competitions/{competitionId}/participants/{id}/members` | Participant owner or competition manager | Lists team/participant membership records. |
-| `POST /api/competitions/{competitionId}/participants/{id}/members` | Participant owner or competition manager | Adds an existing platform user to a team with a validated role name. Individual participants cannot add extra members. |
+| `POST /api/competitions/{competitionId}/participants/{id}/members` | Participant owner or competition manager | Adds an enabled, email-verified platform user to a team by email address with a validated role name. Individual participants cannot add extra members. Member responses include the readable account name and email; UUIDs remain internal identity references. |
 | `DELETE /api/competitions/{competitionId}/participants/{id}/members/{memberId}` | Participant owner or competition manager | Marks a team member as removed. The original participant owner cannot be removed. |
 
 ## Venues and resources

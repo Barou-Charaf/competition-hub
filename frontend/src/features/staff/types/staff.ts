@@ -5,6 +5,8 @@ export interface CompetitionStaff {
   id: string
   competitionId: string
   userId: string
+  userName: string | null
+  userEmail: string | null
   role: CompetitionStaffRole
   status: "ACTIVE" | "REMOVED"
 }

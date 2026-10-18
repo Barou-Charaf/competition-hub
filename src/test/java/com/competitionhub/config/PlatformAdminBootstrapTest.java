@@ -66,11 +66,11 @@ class PlatformAdminBootstrapTest {
     }
 
     @Test
-    void grantsRoleAndVerificationWithoutResettingExistingUsersPassword() {
+    void existingUserNeedsOnlyEmailAndNeverUsesBootstrapPassword() {
         User existing = User.createLocal("Existing User", EMAIL, "existing-hash", NOW.minusSeconds(60));
         when(users.findByEmail(EMAIL)).thenReturn(Optional.of(existing));
 
-        bootstrap(NAME, EMAIL, PASSWORD).run(null);
+        bootstrap("", EMAIL, "obsolete").run(null);
 
         assertThat(existing.isEmailVerified()).isTrue();
         assertThat(existing.getPlatformRoles()).containsExactly(PlatformRole.PLATFORM_ADMIN);
@@ -87,12 +87,24 @@ class PlatformAdminBootstrapTest {
     }
 
     @Test
-    void rejectsPartialBootstrapConfiguration() {
+    void requiresCreationCredentialsOnlyAfterEmailLookupFindsNoUser() {
+        when(users.findByEmail(EMAIL)).thenReturn(Optional.empty());
         PlatformAdminBootstrap bootstrap = bootstrap(NAME, EMAIL, "");
 
         assertThatThrownBy(() -> bootstrap.run(null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("PLATFORM_ADMIN_PASSWORD");
+        verify(users).findByEmail(EMAIL);
+        verifyNoInteractions(passwordEncoder);
+    }
+
+    @Test
+    void rejectsBootstrapFieldsWithoutAnEmailBeforeAccessingDatabase() {
+        PlatformAdminBootstrap bootstrap = bootstrap(NAME, "", PASSWORD);
+
+        assertThatThrownBy(() -> bootstrap.run(null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("PLATFORM_ADMIN_EMAIL");
         verifyNoInteractions(users, passwordEncoder);
     }
 

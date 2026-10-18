@@ -18,6 +18,10 @@ when that email is absent. Confirm that the account can sign in, then remove all
 variables—especially the plaintext password—from the deployment environment. The existing
 database account and its password hash are not removed or reset.
 
+`DB_PASSWORD` is a separate infrastructure credential used to connect to PostgreSQL. Editing
+it does not change the password of an already initialized PostgreSQL role; rotate both sides
+of that credential together.
+
 ## Reverse proxy and frontend
 
 Terminate TLS at a trusted reverse proxy, preserve forwarded headers, and redirect HTTP to HTTPS. Add these headers to the frontend static response as well as the API:

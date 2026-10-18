@@ -1,8 +1,7 @@
 services:
   database:
-     image : postgres:17
-     container_name: database
-     restart: always
+     image: postgres:17
+     restart: unless-stopped
      env_file:
         - .env
      environment:
@@ -13,10 +12,15 @@ services:
        - "5433:5432"
      volumes:
         - postgres-data:/var/lib/postgresql/data
+     healthcheck:
+       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+       interval: 5s
+       timeout: 5s
+       retries: 12
+       start_period: 10s
   mailpit:
      image: axllent/mailpit:latest
-     container_name: mailpit
-     restart: always
+     restart: unless-stopped
      ports:
        - "1025:1025"
        - "8025:8025"  
@@ -25,25 +29,31 @@ services:
       build: 
         context: .
         dockerfile: Dockerfile
-      container_name: backend
-      restart: always
+      restart: unless-stopped
       env_file:
         - .env
+      environment:
+        # .env uses host addresses so `mvn spring-boot:run` also works. Containers
+        # must use Compose service names on the internal network.
+        DB_URL: jdbc:postgresql://database:5432/competition_hub
+        MAIL_HOST: mailpit
+        PRIVATE_DOCUMENTS_ROOT: /var/lib/competition-hub/private-documents
       ports:
        - "8080:9090"
       volumes:
         - competition-hub-documents:/var/lib/competition-hub/private-documents
       depends_on:
-        - database
-        - mailpit
+        database:
+          condition: service_healthy
+        mailpit:
+          condition: service_started
   frontend:
       build:
         context: ./frontend
         dockerfile: Dockerfile
         args:
         - VITE_BACKEND_URL=http://localhost:8080
-      container_name: frontend
-      restart: always
+      restart: unless-stopped
       ports:
         - "3000:80"
       depends_on:

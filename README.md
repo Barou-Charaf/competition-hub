@@ -22,7 +22,22 @@ The code is feature-first. Every feature owns its entities, repositories, servic
 
 ## Local database
 
-Use `.env.example` as the environment-variable reference. Spring does not automatically load `.env`; export the variables or configure the IDE. Generate a random base64-encoded JWT secret and set secure refresh cookies behind HTTPS. Mail may point to Mailpit locally or a real SMTP provider.
+Copy `.env.example` to `.env` and replace its placeholder secrets. Direct local Maven runs
+load this file automatically. Start PostgreSQL and Mailpit with:
+
+```bash
+docker compose up -d database mailpit
+mvn spring-boot:run
+```
+
+The host connects to PostgreSQL on port `5433`; the Compose backend uses the internal
+`database:5432` address. Generate a random base64-encoded JWT secret and set secure refresh
+cookies behind HTTPS.
+
+`DB_PASSWORD` authenticates the backend to PostgreSQL; it is unrelated to the platform
+administrator's login password. PostgreSQL initialization variables only apply when its data
+volume is first created. Changing `DB_PASSWORD` later requires changing the PostgreSQL role's
+password to the same value rather than merely editing `.env`.
 
 The configured database role must be allowed to install the PostgreSQL `citext` extension during the first Flyway migration. In managed production environments, a database administrator may install this extension in advance.
 
@@ -47,8 +62,9 @@ key remains in the backend environment and is never included in the frontend bun
 To create the first platform administrator automatically, set `PLATFORM_ADMIN_NAME`,
 `PLATFORM_ADMIN_EMAIL`, and `PLATFORM_ADMIN_PASSWORD` before the first backend start. The
 account is created enabled and email-verified with the `PLATFORM_ADMIN` role. Later starts
-detect the same email and never reset its password. After confirming login, remove the
-password variable from the runtime environment; the database account remains available.
+look up the email before requiring creation credentials and never compare or reset the stored
+password from `.env`. After confirming login, remove all three bootstrap variables; normal
+login and password changes use only the hash stored in the database.
 
 ## Test
 

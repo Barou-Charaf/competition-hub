@@ -54,19 +54,21 @@ public class PlatformAdminBootstrap implements ApplicationRunner {
             log.info("Platform administrator bootstrap is disabled.");
             return;
         }
-        validateConfiguration();
+
+        validateLookupConfiguration();
 
         String normalizedEmail = emailNormalizer.normalize(configuredEmail);
-        Instant now = clock.instant();
         Optional<User> existingUser = users.findByEmail(normalizedEmail);
 
         if (existingUser.isPresent()) {
-            ensureExistingUserIsAdministrator(existingUser.orElseThrow(), now);
+            ensureExistingUserIsAdministrator(existingUser.orElseThrow(), clock.instant());
             return;
         }
 
+        validateCreationConfiguration();
+        Instant now = clock.instant();
         User administrator = User.createLocal(
-                configuredName,
+                configuredName.trim(),
                 normalizedEmail,
                 passwordEncoder.encode(configuredPassword),
                 now);
@@ -90,17 +92,25 @@ public class PlatformAdminBootstrap implements ApplicationRunner {
         return isBlank(configuredName) && isBlank(configuredEmail) && isBlank(configuredPassword);
     }
 
-    private void validateConfiguration() {
-        if (isBlank(configuredName) || isBlank(configuredEmail) || isBlank(configuredPassword)) {
+    private void validateLookupConfiguration() {
+        if (isBlank(configuredEmail)) {
             throw new IllegalStateException(
-                    "Set PLATFORM_ADMIN_NAME, PLATFORM_ADMIN_EMAIL, and PLATFORM_ADMIN_PASSWORD together, "
-                            + "or leave all three empty to disable administrator bootstrap.");
-        }
-        if (configuredName.trim().length() > 150) {
-            throw new IllegalStateException("PLATFORM_ADMIN_NAME must not exceed 150 characters.");
+                    "Set PLATFORM_ADMIN_EMAIL when administrator bootstrap is configured, "
+                            + "or leave all bootstrap variables empty to disable it.");
         }
         if (configuredEmail.trim().length() > 320 || !configuredEmail.contains("@")) {
             throw new IllegalStateException("PLATFORM_ADMIN_EMAIL must be a valid email address.");
+        }
+    }
+
+    private void validateCreationConfiguration() {
+        if (isBlank(configuredName) || isBlank(configuredPassword)) {
+            throw new IllegalStateException(
+                    "No account exists for PLATFORM_ADMIN_EMAIL. Set PLATFORM_ADMIN_NAME and "
+                            + "PLATFORM_ADMIN_PASSWORD to create the initial administrator.");
+        }
+        if (configuredName.trim().length() > 150) {
+            throw new IllegalStateException("PLATFORM_ADMIN_NAME must not exceed 150 characters.");
         }
         if (configuredPassword.length() < MINIMUM_PASSWORD_LENGTH
                 || configuredPassword.length() > MAXIMUM_PASSWORD_LENGTH) {

@@ -1,4 +1,6 @@
 export const formPhrasesAr: Record<string, string> = {
+  "Member email": "البريد الإلكتروني للعضو",
+  "Enter the verified email address of an existing Competition Hub account.": "أدخل البريد الإلكتروني الموثّق لحساب موجود في Competition Hub.",
   "Activity type": "نوع النشاط",
   "Affected item": "العنصر المتأثر",
   "Affected type": "النوع المتأثر",

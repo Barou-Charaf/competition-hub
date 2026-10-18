@@ -1,4 +1,6 @@
 export const formPhrasesFr: Record<string, string> = {
+  "Member email": "E-mail du membre",
+  "Enter the verified email address of an existing Competition Hub account.": "Saisissez l’adresse e-mail vérifiée d’un compte Competition Hub existant.",
   "Activity type": "Type d’activité",
   "Affected item": "Élément concerné",
   "Affected type": "Type concerné",
