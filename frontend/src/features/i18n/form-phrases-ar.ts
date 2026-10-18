@@ -242,5 +242,11 @@ export const formPhrasesAr: Record<string, string> = {
   "Unverified": "غير موثّق",
   "Platform Admin": "مسؤول المنصة",
   "Full name": "الاسم الكامل",
+  "Find a venue": "البحث عن موقع",
+  "Search by venue name or address…": "ابحث باسم الموقع أو عنوانه…",
+  "Select a suggestion to fill the venue details, then review them before creating it.": "اختر اقتراحاً لملء بيانات الموقع، ثم راجعها قبل إنشائه.",
+  "Searching places…": "جارٍ البحث عن الأماكن…",
+  "Place suggestions could not be loaded. You can still enter the venue manually.": "تعذر تحميل اقتراحات الأماكن. ما زال بإمكانك إدخال الموقع يدوياً.",
+  "No matching places found.": "لم يتم العثور على أماكن مطابقة.",
+  "Powered by Geoapify": "مدعوم من Geoapify",
 }
-

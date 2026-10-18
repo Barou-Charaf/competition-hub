@@ -12,6 +12,15 @@ export interface Venue {
   description: string | null
 }
 
+export interface VenueSuggestion {
+  id: string
+  name: string
+  formattedAddress: string
+  city: string
+  latitude: number
+  longitude: number
+}
+
 export interface SchedulableResource {
   id: string
   organizationId: string

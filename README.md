@@ -40,7 +40,15 @@ Useful development URLs after startup:
 
 The complete endpoint-by-endpoint role and behavior guide is in [docs/API_ENDPOINTS.md](docs/API_ENDPOINTS.md).
 
-To bootstrap the first platform reviewer, register and verify a user, set `PLATFORM_ADMIN_EMAIL` to that email, restart, then log in again.
+Venue creation supports server-side Geoapify autocomplete when `GEOAPIFY_API_KEY` is set.
+`GEOAPIFY_COUNTRY_CODE` defaults to `ma`; leave it empty to allow global suggestions. The API
+key remains in the backend environment and is never included in the frontend bundle.
+
+To create the first platform administrator automatically, set `PLATFORM_ADMIN_NAME`,
+`PLATFORM_ADMIN_EMAIL`, and `PLATFORM_ADMIN_PASSWORD` before the first backend start. The
+account is created enabled and email-verified with the `PLATFORM_ADMIN` role. Later starts
+detect the same email and never reset its password. After confirming login, remove the
+password variable from the runtime environment; the database account remains available.
 
 ## Test
 
