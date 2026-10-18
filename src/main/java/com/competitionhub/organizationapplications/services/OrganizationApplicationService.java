@@ -42,17 +42,19 @@ public class OrganizationApplicationService {
                     ErrorCode.CONFLICT, "An editable or pending organization application already exists.");
         }
         return OrganizationApplicationResponse.from(repository.save(
-                OrganizationApplication.draft(userId, request.toDetails(), clock.instant())));
+                OrganizationApplication.draft(userId, request.toDetails(), clock.instant())), user);
     }
 
     @Transactional(readOnly = true)
     public Page<OrganizationApplicationResponse> listMine(UUID userId, Pageable pageable) {
-        return repository.findByApplicantUserId(userId, pageable).map(OrganizationApplicationResponse::from);
+        User applicant = userRepository.findById(userId).orElse(null);
+        return repository.findByApplicantUserId(userId, pageable)
+                .map(application -> OrganizationApplicationResponse.from(application, applicant));
     }
 
     @Transactional(readOnly = true)
     public OrganizationApplicationResponse getMine(UUID userId, UUID applicationId) {
-        return OrganizationApplicationResponse.from(findMine(userId, applicationId));
+        return response(findMine(userId, applicationId));
     }
 
     @Transactional
@@ -61,7 +63,7 @@ public class OrganizationApplicationService {
         OrganizationApplication application = findMine(userId, applicationId);
         requireEditable(application);
         application.update(request.toDetails(), clock.instant());
-        return OrganizationApplicationResponse.from(application);
+        return response(application);
     }
 
     @Transactional
@@ -74,11 +76,15 @@ public class OrganizationApplicationService {
                     "Upload at least one verification document before submission.");
         }
         application.submit(clock.instant());
-        return OrganizationApplicationResponse.from(application);
+        return response(application);
     }
 
     private OrganizationApplication findMine(UUID userId, UUID applicationId) {
         return repository.findByIdAndApplicantUserId(applicationId, userId).orElseThrow(this::notFound);
+    }
+    private OrganizationApplicationResponse response(OrganizationApplication application) {
+        return OrganizationApplicationResponse.from(
+                application, userRepository.findById(application.getApplicantUserId()).orElse(null));
     }
     private void requireEditable(OrganizationApplication application) {
         if (!application.isEditable()) {

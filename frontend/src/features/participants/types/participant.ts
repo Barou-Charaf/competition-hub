@@ -27,6 +27,8 @@ export interface ParticipantMember {
   id: string
   participantId: string
   userId: string
+  userName: string | null
+  userEmail: string | null
   role: string
   status: "ACTIVE" | "REMOVED"
   joinedAt: string

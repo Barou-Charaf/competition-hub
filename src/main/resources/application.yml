@@ -4,6 +4,10 @@
 spring:
   application:
     name: competition-hub
+  config:
+    # Load the repository .env file for direct local Maven runs. Operating-system
+    # environment variables still take precedence, and containers do not copy this file.
+    import: optional:file:.env[.properties]
   servlet:
     multipart:
       # MAX_UPLOAD_FILE_SIZE: transport-level ceiling for a single multipart file.
@@ -92,9 +96,9 @@ app:
       # Empty allows global results; "ma" limits suggestions to Morocco.
       country-code: ${GEOAPIFY_COUNTRY_CODE:ma}
   bootstrap:
-    # These three variables create the initial verified platform administrator when its
-    # configured email does not exist. They never reset an existing account's password.
-    # Leave all three empty to disable bootstrap after the first administrator is created.
+    # Email is checked first. Name/password are required only when that email is absent;
+    # an existing account's database password hash is never compared with or reset from .env.
+    # Remove all three variables after the first administrator is created to disable bootstrap.
     platform-admin-name: ${PLATFORM_ADMIN_NAME:}
     platform-admin-email: ${PLATFORM_ADMIN_EMAIL:}
     platform-admin-password: ${PLATFORM_ADMIN_PASSWORD:}

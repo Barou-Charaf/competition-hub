@@ -9,6 +9,7 @@ import com.competitionhub.participants.dtos.responses.*;
 import com.competitionhub.participants.entities.*;
 import com.competitionhub.participants.repositories.*;
 import com.competitionhub.users.repositories.UserRepository;
+import com.competitionhub.users.entities.User;
 import java.time.Clock;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
@@ -96,8 +97,12 @@ public class ParticipantService {
     public List<ParticipantMemberResponse> members(UUID actor, UUID competitionId, UUID participantId) {
         CompetitionParticipant participant = find(competitionId, participantId);
         requireMemberManagement(actor, competitionId, participant);
-        return memberRepository.findByParticipantIdOrderByJoinedAt(participantId).stream()
-                .map(ParticipantMemberResponse::from).toList();
+        List<ParticipantMember> members = memberRepository.findByParticipantIdOrderByJoinedAt(participantId);
+        Map<UUID, User> users = userRepository.findAllById(
+                        members.stream().map(ParticipantMember::getUserId).collect(java.util.stream.Collectors.toSet()))
+                .stream().collect(java.util.stream.Collectors.toMap(User::getId, java.util.function.Function.identity()));
+        return members.stream().map(member -> ParticipantMemberResponse.from(
+                member, users.get(member.getUserId()))).toList();
     }
     @Transactional
     public ParticipantMemberResponse addMember(UUID actor, UUID competitionId, UUID participantId,
@@ -106,11 +111,13 @@ public class ParticipantService {
         requireMemberManagement(actor, competitionId, participant);
         if (participant.getType() != ParticipantType.TEAM)
             throw new BadRequestException(ErrorCode.VALIDATION_ERROR, "Members can only be added to team participants.");
-        if (!userRepository.existsById(request.userId())) throw notFound("User not found.");
-        if (memberRepository.existsByParticipantIdAndUserId(participantId, request.userId())) throw membershipExists();
+        User user = userRepository.findByEmail(request.email().trim())
+                .filter(User::isEnabled).filter(User::isEmailVerified)
+                .orElseThrow(() -> notFound("A verified account with this email was not found."));
+        if (memberRepository.existsByParticipantIdAndUserId(participantId, user.getId())) throw membershipExists();
         try {
             return ParticipantMemberResponse.from(memberRepository.save(
-                    ParticipantMember.add(participantId, request.userId(), request.role(), clock.instant())));
+                    ParticipantMember.add(participantId, user.getId(), request.role(), clock.instant())), user);
         } catch (DataIntegrityViolationException exception) { throw membershipExists(); }
     }
     @Transactional
@@ -122,7 +129,7 @@ public class ParticipantService {
         if (member.getUserId().equals(participant.getRegisteredByUserId()))
             throw new ConflictException(ErrorCode.CONFLICT, "The participant owner cannot be removed.");
         member.remove();
-        return ParticipantMemberResponse.from(member);
+        return ParticipantMemberResponse.from(member, userRepository.findById(member.getUserId()).orElse(null));
     }
 
     private void requireMemberManagement(UUID actor, UUID competitionId, CompetitionParticipant participant) {

@@ -26,7 +26,10 @@ import java.text.Normalizer;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -54,12 +57,17 @@ public class PlatformReviewService {
         Page<OrganizationApplication> page = status == null
                 ? applicationRepository.findAll(pageable)
                 : applicationRepository.findByStatus(status, pageable);
-        return page.map(OrganizationApplicationResponse::from);
+        Map<UUID, User> applicants = userRepository.findAllById(
+                        page.getContent().stream().map(OrganizationApplication::getApplicantUserId)
+                                .collect(Collectors.toSet()))
+                .stream().collect(Collectors.toMap(User::getId, Function.identity()));
+        return page.map(application -> OrganizationApplicationResponse.from(
+                application, applicants.get(application.getApplicantUserId())));
     }
 
     @Transactional(readOnly = true)
     public OrganizationApplicationResponse get(UUID id) {
-        return OrganizationApplicationResponse.from(find(id));
+        return response(find(id));
     }
 
     @Transactional
@@ -70,7 +78,7 @@ public class PlatformReviewService {
         recordReview(application, reviewerId, "REQUEST_INFORMATION", message, now);
         notificationService.create(application.getApplicantUserId(), "ORGANIZATION_INFORMATION_REQUESTED",
                 "More information requested", message, "ORGANIZATION_APPLICATION", id);
-        return OrganizationApplicationResponse.from(application);
+        return response(application);
     }
 
     @Transactional
@@ -83,7 +91,7 @@ public class PlatformReviewService {
                 "Organization application rejected", reason, "ORGANIZATION_APPLICATION", id);
         auditService.record(null, reviewerId, "ORGANIZATION_APPLICATION_REJECTED",
                 "ORGANIZATION_APPLICATION", id);
-        return OrganizationApplicationResponse.from(application);
+        return response(application);
     }
 
     @Transactional
@@ -112,7 +120,7 @@ public class PlatformReviewService {
                 "Organization approved", organization.getName() + " is ready to use.",
                 "ORGANIZATION", organization.getId());
         return new OrganizationApprovalResponse(
-                OrganizationApplicationResponse.from(application),
+                OrganizationApplicationResponse.from(application, applicant),
                 OrganizationResponse.from(organization), MembershipResponse.from(owner));
     }
 
@@ -127,6 +135,10 @@ public class PlatformReviewService {
     }
     private OrganizationApplication find(UUID id) {
         return applicationRepository.findById(id).orElseThrow(this::notFound);
+    }
+    private OrganizationApplicationResponse response(OrganizationApplication application) {
+        return OrganizationApplicationResponse.from(
+                application, userRepository.findById(application.getApplicantUserId()).orElse(null));
     }
     private void recordReview(OrganizationApplication application, UUID reviewerId,
                               String action, String message, Instant now) {

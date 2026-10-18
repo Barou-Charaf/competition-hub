@@ -3,6 +3,8 @@ export type ApplicationStatus = "DRAFT" | "PENDING_REVIEW" | "NEEDS_MORE_INFORMA
 export interface OrganizationApplication {
   id: string
   applicantUserId: string
+  applicantName: string | null
+  applicantEmail: string | null
   proposedName: string
   organizationType: "SPORTS_ASSOCIATION" | "SPORTS_CLUB" | "SCHOOL_CLUB" | "UNIVERSITY" | "COMPANY" | "NONPROFIT" | "FEDERATION" | "OTHER"
   description: string
