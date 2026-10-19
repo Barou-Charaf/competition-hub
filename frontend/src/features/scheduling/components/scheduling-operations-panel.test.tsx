@@ -1,4 +1,5 @@
 import { screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import type { Competition } from "@/features/competitions/types/competition"
 import { SchedulingOperationsPanel } from "@/features/scheduling/components/scheduling-operations-panel"
 import { renderWithProviders } from "@/test/render"
@@ -30,15 +31,17 @@ describe("scheduling operations panel", () => {
     renderWithProviders(<SchedulingOperationsPanel canManage={false} competition={competition} />)
     expect(await screen.findByText("Atlas Field")).toBeInTheDocument()
     expect(screen.getByText("Referee")).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "Generate proposal" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Generate another proposal" })).not.toBeInTheDocument()
     expect(mockVersions).not.toHaveBeenCalled()
   })
 
   it("shows version, constraint, and disruption workflows to managers", async () => {
+    const user = userEvent.setup()
     renderWithProviders(<SchedulingOperationsPanel canManage competition={competition} />)
     expect(await screen.findByRole("heading", { name: "Schedule versions" })).toBeInTheDocument()
     expect(await screen.findAllByText("Atlas Field")).not.toHaveLength(0)
-    expect(screen.getByRole("button", { name: "Generate proposal" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Generate another proposal" })).toBeInTheDocument()
+    await user.click(screen.getByText("Advanced scheduling constraints"))
     expect(screen.getByRole("button", { name: "Add constraint" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Record disruption" })).toBeInTheDocument()
   })
