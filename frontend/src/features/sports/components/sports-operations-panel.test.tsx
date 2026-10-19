@@ -32,8 +32,9 @@ describe("sports operations panel", () => {
     mockConfig.mockRejectedValue(new ApiError({ status: 404, code: "RESOURCE_NOT_FOUND", message: "Sports configuration not found.", details: [] }))
     renderWithProviders(<SportsOperationsPanel canManage competition={competition} />)
 
-    expect(await screen.findByRole("heading", { name: "Configure sports rules" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Save sports rules" })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "Choose the sport and format" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Save sports setup" })).toBeInTheDocument()
+    expect(screen.getByText("Recommended match slot")).toBeInTheDocument()
   })
 
   it("lets ordinary members read fixtures and standings without management controls", async () => {
@@ -45,6 +46,6 @@ describe("sports operations panel", () => {
     expect(await screen.findByText("Rabat United")).toBeInTheDocument()
     expect(screen.getAllByText("Atlas FC").length).toBeGreaterThan(0)
     expect(screen.queryByRole("button", { name: "Generate fixtures" })).not.toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "Save sports rules" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Save sports setup" })).not.toBeInTheDocument()
   })
 })
