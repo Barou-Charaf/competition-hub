@@ -1,2 +1,66 @@
-package com.competitionhub.sports.entities;import static org.assertj.core.api.Assertions.*;import java.util.UUID;import org.junit.jupiter.api.Test;
-class SportMatchTest{@Test void knockoutResultResolvesWinner(){UUID home=UUID.randomUUID(),away=UUID.randomUUID();SportMatch m=SportMatch.direct(UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID(),home,away,1,1);m.start();m.finish(2,1,false);assertThat(m.getWinnerParticipantId()).isEqualTo(home);assertThat(m.getMatchStatus()).isEqualTo(MatchStatus.FINISHED);}@Test void knockoutDrawIsRejected(){SportMatch m=SportMatch.direct(UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID(),1,1);m.start();assertThatThrownBy(()->m.finish(1,1,false)).isInstanceOf(IllegalStateException.class);}}
+package com.competitionhub.sports.entities;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class SportMatchTest {
+    @Test
+    void scoreResultResolvesWinner() {
+        UUID home = UUID.randomUUID();
+        SportMatch match = match(home, UUID.randomUUID());
+
+        match.finish(2, 1, false, null, null);
+
+        assertThat(match.getWinnerParticipantId()).isEqualTo(home);
+        assertThat(match.getResultDecision()).isEqualTo(MatchDecision.REGULAR_SCORE);
+        assertThat(match.getMatchStatus()).isEqualTo(MatchStatus.FINISHED);
+    }
+
+    @Test
+    void knockoutTieRequiresWinnerAndOfficialDecision() {
+        SportMatch match = match(UUID.randomUUID(), UUID.randomUUID());
+
+        assertThatThrownBy(() -> match.finish(4, 4, false, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("official winner");
+    }
+
+    @Test
+    void tiedTaekwondoResultRecordsGoldenPointWinner() {
+        UUID home = UUID.randomUUID();
+        SportMatch match = match(home, UUID.randomUUID());
+
+        match.finish(4, 4, false, home, MatchDecision.GOLDEN_POINT);
+
+        assertThat(match.getWinnerParticipantId()).isEqualTo(home);
+        assertThat(match.getResultDecision()).isEqualTo(MatchDecision.GOLDEN_POINT);
+    }
+
+    @Test
+    void leagueDrawRemainsValidWhenRulesAllowIt() {
+        SportMatch match = match(UUID.randomUUID(), UUID.randomUUID());
+
+        match.finish(1, 1, true, null, null);
+
+        assertThat(match.getWinnerParticipantId()).isNull();
+        assertThat(match.getResultDecision()).isEqualTo(MatchDecision.DRAW);
+    }
+
+    @Test
+    void rejectsWinnerWhoIsNotInTheMatch() {
+        SportMatch match = match(UUID.randomUUID(), UUID.randomUUID());
+
+        assertThatThrownBy(() -> match.finish(4, 4, false, UUID.randomUUID(), MatchDecision.SUPERIORITY))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    private SportMatch match(UUID home, UUID away) {
+        SportMatch match = SportMatch.direct(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                home, away, 1, 1);
+        match.start();
+        return match;
+    }
+}

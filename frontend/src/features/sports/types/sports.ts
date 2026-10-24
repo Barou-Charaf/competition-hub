@@ -4,6 +4,7 @@ export type CompetitionFormat = "ROUND_ROBIN" | "DOUBLE_ROUND_ROBIN" | "KNOCKOUT
 export type MatchStatus = "CREATED" | "IN_PROGRESS" | "FINISHED" | "CANCELLED"
 export type CombatScoringSystem = "POINTS" | "TEN_POINT_MUST" | "ROUND_POINTS" | "IPPON_WAZA_ARI" | "SUBMISSION_POINTS" | "KNOCKDOWN_POINTS" | "HYBRID"
 export type CombatDrawResolution = "ALLOW_DRAW" | "JUDGES_DECISION" | "EXTRA_ROUND" | "GOLDEN_SCORE" | "OVERTIME"
+export type MatchDecision = "REGULAR_SCORE" | "DRAW" | "GOLDEN_POINT" | "SUPERIORITY" | "JUDGES_DECISION" | "EXTRA_ROUND" | "OVERTIME"
 
 export interface CombatRules {
   rulesetName: string
@@ -50,10 +51,13 @@ export interface SportMatch {
   homeParticipantName: string | null
   awayParticipantId: string | null
   awayParticipantName: string | null
+  homeSourceMatchId?: string | null
+  awaySourceMatchId?: string | null
   homeScore: number | null
   awayScore: number | null
   winnerParticipantId: string | null
   winnerParticipantName: string | null
+  resultDecision?: MatchDecision | null
   status: MatchStatus
   roundNumber: number
   matchNumber: number

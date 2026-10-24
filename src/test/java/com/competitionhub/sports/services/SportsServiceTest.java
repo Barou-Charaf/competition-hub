@@ -86,6 +86,35 @@ class SportsServiceTest {
     }
 
     @Test
+    void exposesPublicMatchPairingsAndBracketSources() {
+        UUID sourceHome = UUID.randomUUID();
+        UUID sourceAway = UUID.randomUUID();
+        when(matches.findByCompetitionIdOrderByMatchNumber(COMPETITION)).thenReturn(List.of(match));
+        when(match.getId()).thenReturn(MATCH);
+        when(match.getActivityId()).thenReturn(ACTIVITY);
+        when(match.getHomeParticipantId()).thenReturn(HOME);
+        when(match.getAwayParticipantId()).thenReturn(AWAY);
+        when(match.getHomeSourceMatchId()).thenReturn(sourceHome);
+        when(match.getAwaySourceMatchId()).thenReturn(sourceAway);
+        when(match.getMatchStatus()).thenReturn(MatchStatus.CREATED);
+        when(match.getRoundNumber()).thenReturn(2);
+        when(match.getMatchNumber()).thenReturn(5);
+        when(participants.findAllById(any())).thenReturn(List.of(home, away));
+        when(home.getId()).thenReturn(HOME);
+        when(home.getDisplayName()).thenReturn("Ahmed");
+        when(away.getId()).thenReturn(AWAY);
+        when(away.getDisplayName()).thenReturn("Omar");
+
+        var response = service().publicMatches(COMPETITION).get(0);
+
+        assertThat(response.homeParticipantName()).isEqualTo("Ahmed");
+        assertThat(response.awayParticipantName()).isEqualTo("Omar");
+        assertThat(response.homeSourceMatchId()).isEqualTo(sourceHome);
+        assertThat(response.awaySourceMatchId()).isEqualTo(sourceAway);
+        verify(competitions).requirePubliclyVisible(COMPETITION);
+    }
+
+    @Test
     void startsTheMatchAndItsScheduledActivityTogether() {
         when(matches.findById(MATCH)).thenReturn(Optional.of(match));
         when(match.getCompetitionId()).thenReturn(COMPETITION);

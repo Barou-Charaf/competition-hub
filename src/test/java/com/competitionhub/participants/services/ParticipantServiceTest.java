@@ -1,11 +1,17 @@
 package com.competitionhub.participants.services;
 
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.competitionhub.audit.services.AuditService;
 import com.competitionhub.competitions.services.CompetitionService;
+import com.competitionhub.competitions.entities.Competition;
+import com.competitionhub.competitions.entities.CompetitionType;
+import com.competitionhub.competitions.entities.CompetitionVisibility;
+import com.competitionhub.exceptions.ConflictException;
 import com.competitionhub.participants.entities.CompetitionParticipant;
 import com.competitionhub.participants.entities.ParticipantMember;
 import com.competitionhub.participants.entities.ParticipantType;
@@ -16,6 +22,8 @@ import com.competitionhub.users.repositories.UserRepository;
 import com.competitionhub.users.entities.User;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -27,6 +35,7 @@ import org.springframework.data.domain.PageRequest;
 
 @ExtendWith(MockitoExtension.class)
 class ParticipantServiceTest {
+    private static final Instant NOW = Instant.parse("2026-10-24T12:00:00Z");
     @Mock private CompetitionParticipantRepository repository;
     @Mock private ParticipantMemberRepository memberRepository;
     @Mock private UserRepository userRepository;
@@ -79,5 +88,56 @@ class ParticipantServiceTest {
         assertThat(response.userId()).isEqualTo(memberUserId);
         assertThat(response.userName()).isEqualTo("Youssef Player");
         assertThat(response.userEmail()).isEqualTo("member@example.com");
+    }
+
+    @Test
+    void cannotApproveAnotherParticipantAfterTheRequiredCountIsReached() {
+        UUID actorId = UUID.randomUUID();
+        UUID competitionId = UUID.randomUUID();
+        UUID participantId = UUID.randomUUID();
+        Competition competition = openCompetition(competitionId, 8);
+        CompetitionParticipant participant = org.mockito.Mockito.mock(CompetitionParticipant.class);
+        when(competitions.requireManageForUpdate(actorId, competitionId)).thenReturn(competition);
+        when(repository.findByIdAndCompetitionId(participantId, competitionId)).thenReturn(Optional.of(participant));
+        when(repository.countByCompetitionIdAndStatus(
+                competitionId, com.competitionhub.participants.entities.ParticipantStatus.APPROVED)).thenReturn(8L);
+
+        ParticipantService service = new ParticipantService(
+                repository, memberRepository, userRepository, competitions, audit,
+                Clock.fixed(NOW, ZoneOffset.UTC));
+
+        assertThatThrownBy(() -> service.approve(actorId, competitionId, participantId))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("required participant count");
+        verify(participant, never()).approve(NOW);
+    }
+
+    @Test
+    void approvesTheLastAvailableRosterPlace() {
+        UUID actorId = UUID.randomUUID();
+        UUID competitionId = UUID.randomUUID();
+        UUID participantId = UUID.randomUUID();
+        Competition competition = openCompetition(competitionId, 8);
+        CompetitionParticipant participant = org.mockito.Mockito.mock(CompetitionParticipant.class);
+        when(competitions.requireManageForUpdate(actorId, competitionId)).thenReturn(competition);
+        when(repository.findByIdAndCompetitionId(participantId, competitionId)).thenReturn(Optional.of(participant));
+        when(repository.countByCompetitionIdAndStatus(
+                competitionId, com.competitionhub.participants.entities.ParticipantStatus.APPROVED)).thenReturn(7L);
+
+        new ParticipantService(repository, memberRepository, userRepository, competitions, audit,
+                Clock.fixed(NOW, ZoneOffset.UTC)).approve(actorId, competitionId, participantId);
+
+        verify(participant).approve(NOW);
+    }
+
+    private Competition openCompetition(UUID competitionId, int maxParticipants) {
+        Competition competition = Competition.create(
+                UUID.randomUUID(), UUID.randomUUID(), "Atlas Cup", "atlas-cup", "Regional competition",
+                CompetitionType.SPORT, LocalDate.of(2026, 10, 25), LocalDate.of(2026, 10, 27),
+                NOW.minusSeconds(7200), NOW.plusSeconds(7200), maxParticipants,
+                CompetitionVisibility.PRIVATE, NOW.minusSeconds(10800));
+        org.springframework.test.util.ReflectionTestUtils.setField(competition, "id", competitionId);
+        competition.openRegistration(NOW.minusSeconds(3600));
+        return competition;
     }
 }

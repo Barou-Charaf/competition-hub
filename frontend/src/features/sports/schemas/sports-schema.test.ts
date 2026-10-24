@@ -21,4 +21,9 @@ describe("sports schemas", () => {
     expect(sportsConfigSchema.safeParse({ ...config, sportCode: "BOXING", format: "KNOCKOUT", matchDurationMinutes: "8", rulesetName: "Club boxing rules", scoringSystem: "TEN_POINT_MUST", weightDivisions: "Lightweight, Welterweight" }).success).toBe(true)
     expect(sportsConfigSchema.safeParse({ ...config, sportCode: "JUDO", rulesetName: "", weightDivisions: "" }).success).toBe(false)
   })
+
+  it("requires sensible league points and a knockout tie-break procedure", () => {
+    expect(sportsConfigSchema.safeParse({ ...config, winPoints: "1", drawPoints: "3" }).success).toBe(false)
+    expect(sportsConfigSchema.safeParse({ ...config, sportCode: "TAEKWONDO", format: "KNOCKOUT", matchDurationMinutes: "10", rulesetName: "World Taekwondo Kyorugi", drawResolution: "ALLOW_DRAW", weightDivisions: "Fly" }).success).toBe(false)
+  })
 })

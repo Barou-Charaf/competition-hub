@@ -71,8 +71,16 @@ public class ParticipantService {
     }
     @Transactional
     public ParticipantResponse approve(UUID actor, UUID competitionId, UUID id) {
-        Competition competition = competitions.requireManage(actor, competitionId);
+        Competition competition = competitions.requireManageForUpdate(actor, competitionId);
+        if (competition.getStatus() != com.competitionhub.competitions.entities.CompetitionStatus.REGISTRATION_OPEN)
+            throw new ConflictException(ErrorCode.INVALID_COMPETITION_STATE,
+                    "Participants can only be approved while registration is open.");
         CompetitionParticipant participant = find(competitionId, id);
+        if (competition.getMaxParticipants() != null
+                && repository.countByCompetitionIdAndStatus(competitionId, ParticipantStatus.APPROVED)
+                >= competition.getMaxParticipants())
+            throw new ConflictException(ErrorCode.CONFLICT,
+                    "The required participant count has already been reached.");
         try { participant.approve(clock.instant()); } catch (IllegalStateException exception) { throw invalid(); }
         audit.record(competition.getOrganizationId(), actor, "PARTICIPANT_APPROVED", "PARTICIPANT", id);
         return ParticipantResponse.from(participant);

@@ -74,6 +74,11 @@ public class Competition {
     public boolean isPubliclyPublished() {
         return visibility == CompetitionVisibility.PUBLIC && publishedAt != null;
     }
+    public boolean isPubliclyVisibleOn(LocalDate today) {
+        return isPubliclyPublished()
+                && status != CompetitionStatus.CANCELLED
+                && endDate.plusDays(3).isAfter(today);
+    }
     public void beginScheduling(Instant now) { require(CompetitionStatus.REGISTRATION_CLOSED); status=CompetitionStatus.SCHEDULING; updatedAt=now; }
     public void markSchedulePublished(Instant now) {
         if (status != CompetitionStatus.SCHEDULING && status != CompetitionStatus.REGISTRATION_CLOSED

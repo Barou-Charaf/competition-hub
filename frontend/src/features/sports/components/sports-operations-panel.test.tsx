@@ -1,4 +1,5 @@
 import { screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { SportsOperationsPanel } from "@/features/sports/components/sports-operations-panel"
 import type { Competition } from "@/features/competitions/types/competition"
 import { ApiError } from "@/lib/errors"
@@ -47,5 +48,19 @@ describe("sports operations panel", () => {
     expect(screen.getAllByText("Atlas FC").length).toBeGreaterThan(0)
     expect(screen.queryByRole("button", { name: "Generate fixtures" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Save sports setup" })).not.toBeInTheDocument()
+  })
+
+  it("requires an official winner and decision when a knockout score is tied", async () => {
+    const user = userEvent.setup()
+    mockConfig.mockResolvedValue({ ...config, sportCode: "TAEKWONDO", sportName: "Taekwondo", sportCategory: "COMBAT", requiredResourceType: "MAT", format: "KNOCKOUT", combatRules: { rulesetName: "World Taekwondo Kyorugi", scoringSystem: "POINTS", drawResolution: "GOLDEN_SCORE", rounds: 3, roundDurationSeconds: 120, breakDurationSeconds: 60, weighInRequired: true, protectiveEquipmentRequired: true, weightDivisions: ["Fly"] } })
+    mockMatches.mockResolvedValue([{ id: "match-1", activityId: "activity-1", homeParticipantId: "home-1", homeParticipantName: "Ahmed", awayParticipantId: "away-1", awayParticipantName: "Omar", homeScore: null, awayScore: null, winnerParticipantId: null, winnerParticipantName: null, resultDecision: null, status: "IN_PROGRESS", roundNumber: 1, matchNumber: 1 }])
+    renderWithProviders(<SportsOperationsPanel canManage competition={{ ...competition, status: "SCHEDULE_PUBLISHED" }} />)
+
+    await user.type(await screen.findByLabelText("Ahmed score"), "4")
+    await user.type(screen.getByLabelText("Omar score"), "4")
+
+    expect(screen.getByText("Tied score requires an official decision")).toBeInTheDocument()
+    expect(screen.getByRole("option", { name: "golden point" })).toBeInTheDocument()
+    expect(screen.getByRole("option", { name: "superiority" })).toBeInTheDocument()
   })
 })

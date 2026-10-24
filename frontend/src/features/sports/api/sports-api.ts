@@ -1,5 +1,5 @@
 import { apiRequest } from "@/lib/api-client"
-import type { SportMatch, SportsConfig, SportsConfigInput, Standing } from "@/features/sports/types/sports"
+import type { MatchDecision, SportMatch, SportsConfig, SportsConfigInput, Standing } from "@/features/sports/types/sports"
 
 export function getSportsConfig(competitionId: string) {
   return apiRequest<SportsConfig>(`/api/competitions/${competitionId}/sports-config`)
@@ -21,8 +21,8 @@ export function startMatch(matchId: string) {
   return apiRequest<SportMatch>(`/api/matches/${matchId}/start`, { method: "POST" })
 }
 
-export function finishMatch(matchId: string, homeScore: number, awayScore: number) {
-  return apiRequest<SportMatch>(`/api/matches/${matchId}/finish`, { method: "POST", body: JSON.stringify({ homeScore, awayScore }) })
+export function finishMatch(matchId: string, homeScore: number, awayScore: number, winnerParticipantId?: string, decision?: MatchDecision) {
+  return apiRequest<SportMatch>(`/api/matches/${matchId}/finish`, { method: "POST", body: JSON.stringify({ homeScore, awayScore, winnerParticipantId: winnerParticipantId || null, decision: decision || null }) })
 }
 
 export function getStandings(competitionId: string) {
