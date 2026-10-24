@@ -69,7 +69,7 @@ describe("competition operations guide", () => {
     mockResourceAvailability.mockResolvedValue([{ id: "availability-1", resourceId: "field-1", startAt: "2026-10-10T18:00:00Z", endAt: "2026-10-12T22:00:00Z", type: "AVAILABLE", reason: null }])
     mockStaff.mockResolvedValue(page([{ id: "staff-1", competitionId: "competition-1", userId: "user-1", userName: "Referee", userEmail: "referee@example.com", role: "REFEREE", status: "ACTIVE" }]))
     mockStaffAvailability.mockResolvedValue([{ id: "staff-window-1", competitionStaffId: "staff-1", startAt: "2026-10-10T18:00:00Z", endAt: "2026-10-12T22:00:00Z", type: "AVAILABLE" }])
-    renderWithProviders(<CompetitionOperationsGuide canManage competition={{ ...competition, status: "REGISTRATION_CLOSED" }} />)
+    renderWithProviders(<CompetitionOperationsGuide canManage competition={{ ...competition, maxParticipants: 2, status: "REGISTRATION_CLOSED" }} />)
 
     const button = await screen.findByRole("button", { name: "Generate competition plan" })
     await waitFor(() => expect(button).toBeEnabled())
@@ -91,5 +91,18 @@ describe("competition operations guide", () => {
     await user.click(button)
     await waitFor(() => expect(mockAddAvailability).toHaveBeenCalledTimes(3))
     expect(mockAddAvailability).toHaveBeenCalledWith("field-1", expect.objectContaining({ type: "AVAILABLE", reason: "Competition daily operating hours" }))
+  })
+
+  it("keeps final-roster closing disabled until every required place is approved", async () => {
+    mockConfig.mockResolvedValue(config)
+    mockParticipants.mockResolvedValue(page([
+      { id: "p1", status: "APPROVED" }, { id: "p2", status: "APPROVED" },
+      { id: "p3", status: "APPROVED" },
+    ]))
+    renderWithProviders(<CompetitionOperationsGuide canManage competition={{ ...competition, maxParticipants: 8, status: "REGISTRATION_OPEN" }} />)
+
+    const button = await screen.findByRole("button", { name: "Close final roster" })
+    await waitFor(() => expect(button).toBeDisabled())
+    expect(screen.getByText("Keep registration open until all 8 required participants are approved.")).toBeInTheDocument()
   })
 })

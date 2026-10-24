@@ -56,6 +56,26 @@ class CompetitionTest {
     }
 
     @Test
+    void publicCompetitionExpiresThreeCalendarDaysAfterItsEndDate() {
+        Instant now = Instant.parse("2026-08-30T10:00:00Z");
+        Competition competition = competition(CompetitionVisibility.PUBLIC, now);
+        competition.openRegistration(now.plusSeconds(1));
+
+        assertThat(competition.isPubliclyVisibleOn(LocalDate.of(2026, 9, 4))).isTrue();
+        assertThat(competition.isPubliclyVisibleOn(LocalDate.of(2026, 9, 5))).isFalse();
+    }
+
+    @Test
+    void cancelledCompetitionIsNeverPubliclyVisible() {
+        Instant now = Instant.parse("2026-08-30T10:00:00Z");
+        Competition competition = competition(CompetitionVisibility.PUBLIC, now);
+        competition.openRegistration(now.plusSeconds(1));
+        competition.cancel(now.plusSeconds(2));
+
+        assertThat(competition.isPubliclyVisibleOn(LocalDate.of(2026, 9, 1))).isFalse();
+    }
+
+    @Test
     void cannotCloseDraftRegistration() {
         Instant now = Instant.parse("2026-08-30T10:00:00Z");
         Competition competition = competition(CompetitionVisibility.PRIVATE, now);

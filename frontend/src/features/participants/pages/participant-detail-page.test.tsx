@@ -10,8 +10,10 @@ const participant = { id: "participant-1", competitionId: "competition-1", type:
 
 vi.mock("@/features/auth/components/auth-provider", () => ({ useAuth: () => ({ user: { id: currentUserId } }) }))
 vi.mock("@/features/organizations/api/organizations-api", () => ({ getOrganizationWorkspace: async () => ({ capabilities }) }))
+vi.mock("@/features/competitions/api/competitions-api", () => ({ getCompetition: async () => ({ id: "competition-1", organizationId: "organization-1", status: "REGISTRATION_OPEN", maxParticipants: 8 }) }))
 vi.mock("@/features/participants/api/participants-api", () => ({
   getParticipant: async () => participant,
+  listCompetitionParticipants: async () => ({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 100, first: true, last: true, empty: true }),
   listParticipantMembers: async () => [{ id: "member-1", participantId: "participant-1", userId: ownerId, role: "CAPTAIN", status: "ACTIVE", joinedAt: "2026-09-01T10:00:00Z" }],
   approveParticipant: vi.fn(), rejectParticipant: vi.fn(), withdrawParticipant: vi.fn(), addParticipantMember: vi.fn(), removeParticipantMember: vi.fn(),
 }))

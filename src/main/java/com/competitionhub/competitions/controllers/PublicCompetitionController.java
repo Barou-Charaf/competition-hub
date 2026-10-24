@@ -5,6 +5,7 @@ import com.competitionhub.competitions.services.CompetitionService;
 import com.competitionhub.scheduling.dtos.responses.ScheduleResponse;
 import com.competitionhub.scheduling.services.SchedulingApplicationService;
 import com.competitionhub.sports.dtos.responses.StandingResponse;
+import com.competitionhub.sports.dtos.responses.MatchResponse;
 import com.competitionhub.sports.services.SportsService;
 import java.util.List;
 import java.util.UUID;
@@ -43,5 +44,10 @@ public class PublicCompetitionController {
     @GetMapping("/{id}/standings")
     public List<StandingResponse> standings(@PathVariable UUID id) {
         return sports.publicStandings(id);
+    }
+
+    @GetMapping("/{id}/matches")
+    public List<MatchResponse> matches(@PathVariable UUID id) {
+        return sports.publicMatches(id);
     }
 }
