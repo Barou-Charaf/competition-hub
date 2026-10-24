@@ -5,6 +5,7 @@ describe("sport presets", () => {
     expect(sportPresets.FOOTBALL).toMatchObject({ format: "ROUND_ROBIN", matchDurationMinutes: "90", minimumRestMinutes: "60" })
     expect(sportPresets.TENNIS).toMatchObject({ format: "KNOCKOUT", matchDurationMinutes: "120" })
     expect(sportPresets.BOXING.scoringSystem).toBe("TEN_POINT_MUST")
+    expect(sportPresets.TAEKWONDO).toMatchObject({ format: "KNOCKOUT", matchDurationMinutes: "10", drawResolution: "GOLDEN_SCORE" })
   })
 
   it("matches the resource types stored by the backend sport catalog", () => {

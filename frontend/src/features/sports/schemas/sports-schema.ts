@@ -23,6 +23,10 @@ export const sportsConfigSchema = z.object({
   protectiveEquipmentRequired: z.boolean(),
   weightDivisions: z.string().trim(),
 }).superRefine((value, context) => {
+  const isLeague = value.format === "ROUND_ROBIN" || value.format === "DOUBLE_ROUND_ROBIN"
+  if (isLeague && !(Number(value.winPoints) > Number(value.drawPoints) && Number(value.drawPoints) >= Number(value.lossPoints))) {
+    context.addIssue({ code: "custom", path: ["winPoints"], message: "Use win points > draw points >= loss points for round robin." })
+  }
   if (!combatSportCodes.includes(value.sportCode as typeof combatSportCodes[number])) return
   if (!value.rulesetName) context.addIssue({ code: "custom", path: ["rulesetName"], message: "Ruleset name is required." })
   const divisions = value.weightDivisions.split(",").map((item) => item.trim()).filter(Boolean)
@@ -30,9 +34,12 @@ export const sportsConfigSchema = z.object({
   if (divisions.length > 30 || divisions.some((item) => item.length > 60)) context.addIssue({ code: "custom", path: ["weightDivisions"], message: "Use at most 30 divisions of 60 characters each." })
   const seconds = Number(value.rounds) * Number(value.roundDurationSeconds) + Math.max(0, Number(value.rounds) - 1) * Number(value.breakDurationSeconds)
   if (Number(value.matchDurationMinutes) * 60 < seconds) context.addIssue({ code: "custom", path: ["matchDurationMinutes"], message: "Reserved duration must cover all rounds and breaks." })
+  if (value.format === "KNOCKOUT" && value.drawResolution === "ALLOW_DRAW") context.addIssue({ code: "custom", path: ["drawResolution"], message: "Knockout matches require a tie-break procedure." })
 })
 
 export const matchScoreSchema = z.object({
   homeScore: nonNegativeInteger("Home score"),
   awayScore: nonNegativeInteger("Away score"),
+  winnerParticipantId: z.string().optional(),
+  decision: z.union([z.enum(["GOLDEN_POINT", "SUPERIORITY", "JUDGES_DECISION", "EXTRA_ROUND", "OVERTIME"]), z.literal("")]).optional(),
 })
