@@ -1,6 +1,7 @@
 package com.competitionhub.sports.entities;
 
 import jakarta.persistence.*;
+import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -30,6 +31,8 @@ public class SportMatch {
     @Column(name = "home_score") private Integer homeScore;
     @Column(name = "away_score") private Integer awayScore;
     @Column(name = "winner_participant_id") private UUID winnerParticipantId;
+    @Column(name = "actual_started_at") private Instant actualStartedAt;
+    @Column(name = "actual_ended_at") private Instant actualEndedAt;
     @Enumerated(EnumType.STRING)
     @Column(name = "result_decision", length = 40)
     private MatchDecision resultDecision;
@@ -72,15 +75,16 @@ public class SportMatch {
         return homeParticipantId != null && awayParticipantId != null;
     }
 
-    public void start() {
+    public void start(Instant now) {
         if (matchStatus != MatchStatus.CREATED || !ready()) {
             throw new IllegalStateException("Match cannot start.");
         }
+        actualStartedAt = now;
         matchStatus = MatchStatus.IN_PROGRESS;
     }
 
     public void finish(int home, int away, boolean drawAllowed, UUID selectedWinner,
-            MatchDecision decision) {
+            MatchDecision decision, Instant now) {
         if (matchStatus != MatchStatus.IN_PROGRESS || home < 0 || away < 0 || !ready()) {
             throw new IllegalStateException("Invalid match result.");
         }
@@ -116,6 +120,7 @@ public class SportMatch {
         awayScore = away;
         winnerParticipantId = resolvedWinner;
         resultDecision = resolvedDecision;
+        actualEndedAt = now;
         matchStatus = MatchStatus.FINISHED;
     }
 

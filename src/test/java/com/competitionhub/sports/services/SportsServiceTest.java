@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
 import com.competitionhub.audit.services.AuditService;
@@ -54,6 +55,7 @@ class SportsServiceTest {
     @Mock private SportMatchRepository matches;
     @Mock private CompetitionParticipantRepository participants;
     @Mock private CompetitionActivityRepository activities;
+    @Mock private MatchStartPolicy startPolicy;
     @Mock private AuditService audit;
     @Mock private SportsCompetitionConfig config;
     @Mock private Sport sport;
@@ -104,6 +106,8 @@ class SportsServiceTest {
         when(home.getDisplayName()).thenReturn("Ahmed");
         when(away.getId()).thenReturn(AWAY);
         when(away.getDisplayName()).thenReturn("Omar");
+        when(startPolicy.evaluate(match)).thenReturn(new MatchStartPolicy.Eligibility(
+                false, false, null, null, null, null));
 
         var response = service().publicMatches(COMPETITION).get(0);
 
@@ -117,24 +121,71 @@ class SportsServiceTest {
     @Test
     void startsTheMatchAndItsScheduledActivityTogether() {
         when(matches.findById(MATCH)).thenReturn(Optional.of(match));
+        when(competitions.requireManage(ACTOR, COMPETITION)).thenReturn(competition);
         when(match.getCompetitionId()).thenReturn(COMPETITION);
         when(match.getActivityId()).thenReturn(ACTIVITY);
         when(match.getHomeParticipantId()).thenReturn(HOME);
         when(match.getAwayParticipantId()).thenReturn(AWAY);
         when(match.getMatchStatus()).thenReturn(MatchStatus.IN_PROGRESS);
         when(activities.findById(ACTIVITY)).thenReturn(Optional.of(activity));
-        when(activity.getStatus()).thenReturn(ActivityStatus.SCHEDULED);
+        when(participants.findAllById(any())).thenReturn(List.of(home, away));
+        when(home.getId()).thenReturn(HOME);
+        when(home.getDisplayName()).thenReturn("Atlas FC");
+        when(away.getId()).thenReturn(AWAY);
+        when(away.getDisplayName()).thenReturn("Rabat United");
+        when(startPolicy.evaluate(match)).thenReturn(new MatchStartPolicy.Eligibility(
+                true, false, null, null, java.time.Instant.parse("2026-11-03T10:00:00Z"),
+                java.time.Instant.parse("2026-11-03T10:10:00Z")));
+
+        var response = service().start(ACTOR, MATCH, false);
+
+        assertThat(response.homeParticipantName()).isEqualTo("Atlas FC");
+        assertThat(response.awayParticipantName()).isEqualTo("Rabat United");
+        verify(match).start(any(java.time.Instant.class));
+        verify(activity).start();
+        verify(competition).beginCompetition(any(java.time.Instant.class));
+    }
+
+    @Test
+    void requiresExplicitConfirmationBeforeAnEarlyStart() {
+        when(matches.findById(MATCH)).thenReturn(Optional.of(match));
+        when(match.getCompetitionId()).thenReturn(COMPETITION);
+        when(match.getActivityId()).thenReturn(ACTIVITY);
+        when(competitions.requireManage(ACTOR, COMPETITION)).thenReturn(competition);
+        when(activities.findById(ACTIVITY)).thenReturn(Optional.of(activity));
+        when(startPolicy.evaluate(match)).thenReturn(new MatchStartPolicy.Eligibility(
+                true, true, null, null, java.time.Instant.parse("2026-11-03T11:00:00Z"),
+                java.time.Instant.parse("2026-11-03T11:10:00Z")));
+
+        assertThatThrownBy(() -> service().start(ACTOR, MATCH, false))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("Confirm the early start");
+
+        verify(match, never()).start(any(java.time.Instant.class));
+    }
+
+    @Test
+    void startsEarlyAfterExplicitConfirmation() {
+        when(matches.findById(MATCH)).thenReturn(Optional.of(match));
+        when(match.getCompetitionId()).thenReturn(COMPETITION);
+        when(match.getActivityId()).thenReturn(ACTIVITY);
+        when(match.getHomeParticipantId()).thenReturn(HOME);
+        when(match.getAwayParticipantId()).thenReturn(AWAY);
+        when(match.getMatchStatus()).thenReturn(MatchStatus.IN_PROGRESS);
+        when(competitions.requireManage(ACTOR, COMPETITION)).thenReturn(competition);
+        when(activities.findById(ACTIVITY)).thenReturn(Optional.of(activity));
+        when(startPolicy.evaluate(match)).thenReturn(new MatchStartPolicy.Eligibility(
+                true, true, null, null, java.time.Instant.parse("2026-11-03T11:00:00Z"),
+                java.time.Instant.parse("2026-11-03T11:10:00Z")));
         when(participants.findAllById(any())).thenReturn(List.of(home, away));
         when(home.getId()).thenReturn(HOME);
         when(home.getDisplayName()).thenReturn("Atlas FC");
         when(away.getId()).thenReturn(AWAY);
         when(away.getDisplayName()).thenReturn("Rabat United");
 
-        var response = service().start(ACTOR, MATCH);
+        service().start(ACTOR, MATCH, true);
 
-        assertThat(response.homeParticipantName()).isEqualTo("Atlas FC");
-        assertThat(response.awayParticipantName()).isEqualTo("Rabat United");
-        verify(match).start();
+        verify(match).start(any(java.time.Instant.class));
         verify(activity).start();
     }
 
@@ -186,7 +237,7 @@ class SportsServiceTest {
     }
 
     private SportsService service() {
-        return new SportsService(competitions, sports, configs, matches, participants, activities, audit,
+        return new SportsService(competitions, sports, configs, matches, participants, activities, startPolicy, audit,
                 Clock.systemUTC());
     }
 }

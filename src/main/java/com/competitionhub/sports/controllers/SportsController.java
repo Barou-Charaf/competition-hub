@@ -5,7 +5,7 @@ import com.competitionhub.sports.dtos.requests.*;import com.competitionhub.sport
  @GetMapping("/competitions/{id}/sports-config") public SportsConfigResponse config(@AuthenticationPrincipal Jwt j,@PathVariable UUID id){return service.config(uid(j),id);}
  @PostMapping("/competitions/{id}/matches/generate") public List<MatchResponse> generate(@AuthenticationPrincipal Jwt j,@PathVariable UUID id){return service.generate(uid(j),id);}
  @GetMapping("/competitions/{id}/matches") public List<MatchResponse> matches(@AuthenticationPrincipal Jwt j,@PathVariable UUID id){return service.list(uid(j),id);}
- @PostMapping("/matches/{id}/start") public MatchResponse start(@AuthenticationPrincipal Jwt j,@PathVariable UUID id){return service.start(uid(j),id);}
+ @PostMapping("/matches/{id}/start") public MatchResponse start(@AuthenticationPrincipal Jwt j,@PathVariable UUID id,@RequestBody(required=false) StartMatchRequest r){return service.start(uid(j),id,r!=null&&r.confirmEarlyStart());}
  @PostMapping("/matches/{id}/finish") public MatchResponse finish(@AuthenticationPrincipal Jwt j,@PathVariable UUID id,@Valid @RequestBody FinishMatchRequest r){return service.finish(uid(j),id,r.homeScore(),r.awayScore(),r.winnerParticipantId(),r.decision());}
  @GetMapping("/competitions/{id}/standings") public List<StandingResponse> standings(@AuthenticationPrincipal Jwt j,@PathVariable UUID id){return service.standings(uid(j),id);}
  private UUID uid(Jwt j){return UUID.fromString(j.getSubject());}}

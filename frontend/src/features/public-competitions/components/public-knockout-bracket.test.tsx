@@ -8,7 +8,9 @@ const match = (id: string, matchNumber: number, roundNumber: number, overrides: 
   id, activityId: `activity-${id}`, homeParticipantId: null, homeParticipantName: null,
   awayParticipantId: null, awayParticipantName: null, homeSourceMatchId: null, awaySourceMatchId: null,
   homeScore: null, awayScore: null, winnerParticipantId: null, winnerParticipantName: null,
-  status: "CREATED", roundNumber, matchNumber, ...overrides,
+  status: "CREATED", roundNumber, matchNumber, scheduledStartAt: null, scheduledEndAt: null,
+  actualStartedAt: null, actualEndedAt: null, startAllowed: false, earlyStart: false,
+  startBlockedReason: null, earliestStartAt: null, ...overrides,
 })
 
 const matches = [
@@ -24,7 +26,8 @@ const matches = [
 const assignments = matches.map((item, index): ScheduleAssignment => ({
   activityId: item.activityId, activityType: "SPORT_MATCH", activitySequence: index + 1,
   resourceId: "mat-1", resourceName: "Mat 1", resourceType: "MAT", staffId: null,
-  staffRole: null, staffUserId: null, startAt: `2026-10-27T0${index + 1}:00:00Z`, endAt: `2026-10-27T0${index + 1}:08:00Z`,
+  staffRole: null, staffUserId: null, staffName: null, judgeStaffId: null, judgeUserId: null,
+  judgeName: null, startAt: `2026-10-27T0${index + 1}:00:00Z`, endAt: `2026-10-27T0${index + 1}:08:00Z`,
 }))
 
 describe("public knockout bracket", () => {
