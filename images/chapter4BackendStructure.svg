@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1650" viewBox="0 0 2400 1650">
+  <defs>
+    <style>
+      .background { fill: #ffffff; }
+      .boundary { fill: #ffffff; stroke: #a0b3be; stroke-width: 3; stroke-dasharray: 13 10; }
+      .box { fill: #ffffff; stroke: #688899; stroke-width: 3; }
+      .box-strong { fill: #ffffff; stroke: #28677a; stroke-width: 4; }
+      .box-external { fill: #ffffff; stroke: #9b7937; stroke-width: 3; }
+      .title { font: 700 34px Inter, Arial, sans-serif; fill: #15374b; }
+      .heading { font: 700 27px Inter, Arial, sans-serif; fill: #15374b; }
+      .body { font: 400 21px Inter, Arial, sans-serif; fill: #526f80; }
+      .package { font: 600 19px "DejaVu Sans Mono", monospace; fill: #31576c; }
+      .note { font: 600 18px Inter, Arial, sans-serif; fill: #42677b; }
+      .badge { fill: #214f68; }
+      .badge-text { font: 800 21px Inter, Arial, sans-serif; fill: #ffffff; text-anchor: middle; dominant-baseline: middle; }
+      .arrow { fill: none; stroke: #37677f; stroke-width: 4; marker-end: url(#arrowhead); }
+      .arrow-light { fill: none; stroke: #708c9c; stroke-width: 3.5; marker-end: url(#arrowhead-light); }
+      .rule { stroke: #c6d3da; stroke-width: 2; }
+    </style>
+    <marker id="arrowhead" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" orient="auto">
+      <path d="M1,1 L11,6 L1,11 Z" fill="#37677f"/>
+    </marker>
+    <marker id="arrowhead-light" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+      <path d="M1,1 L11,6 L1,11 Z" fill="#708c9c"/>
+    </marker>
+  </defs>
+
+  <rect class="background" width="2400" height="1650"/>
+  <rect class="boundary" x="55" y="45" width="2290" height="1550" rx="28"/>
+  <rect class="background" x="105" y="26" width="610" height="48"/>
+  <text class="title" x="125" y="61">Competition Hub backend workflow</text>
+
+  <!-- Main request path -->
+  <rect class="box" x="95" y="125" width="340" height="165" rx="22"/>
+  <rect class="badge" x="125" y="169" width="68" height="68" rx="12"/>
+  <text class="badge-text" x="159" y="204">WEB</text>
+  <text class="heading" x="220" y="181">React frontend</text>
+  <text class="body" x="220" y="220">Bearer token</text>
+  <text class="body" x="220" y="251">JSON request</text>
+
+  <path class="arrow" d="M435 207 L505 207"/>
+
+  <rect class="box" x="505" y="125" width="340" height="165" rx="22"/>
+  <rect class="badge" x="535" y="169" width="68" height="68" rx="12"/>
+  <text class="badge-text" x="569" y="204">SEC</text>
+  <text class="heading" x="630" y="181">Spring Security</text>
+  <text class="body" x="630" y="220">JWT authentication</text>
+  <text class="body" x="630" y="251">Platform roles</text>
+
+  <path class="arrow" d="M845 207 L915 207"/>
+
+  <rect class="box" x="915" y="125" width="350" height="165" rx="22"/>
+  <rect class="badge" x="945" y="169" width="68" height="68" rx="12"/>
+  <text class="badge-text" x="979" y="204">API</text>
+  <text class="heading" x="1040" y="181">REST controller</text>
+  <text class="body" x="1040" y="220">DTO mapping</text>
+  <text class="body" x="1040" y="251">Request validation</text>
+
+  <path class="arrow" d="M1265 207 L1335 207"/>
+
+  <rect class="box-strong" x="1335" y="125" width="390" height="165" rx="22"/>
+  <rect class="badge" x="1365" y="169" width="68" height="68" rx="12"/>
+  <text class="badge-text" x="1399" y="204">SVC</text>
+  <text class="heading" x="1460" y="181">Feature service</text>
+  <text class="body" x="1460" y="220">Business transaction</text>
+  <text class="body" x="1460" y="251">Domain rules</text>
+
+  <path class="arrow" d="M1725 207 L1795 207"/>
+
+  <rect class="box" x="1795" y="125" width="510" height="165" rx="22"/>
+  <rect class="badge" x="1825" y="169" width="68" height="68" rx="12"/>
+  <text class="badge-text" x="1859" y="204">TEN</text>
+  <text class="heading" x="1920" y="181">Tenant authorization</text>
+  <text class="body" x="1920" y="220">Active organization</text>
+  <text class="body" x="1920" y="251">Membership and required role</text>
+  <text class="note" x="1920" y="278">Organization-scoped operations only</text>
+
+  <!-- One clean dispatch arrow into the module area -->
+  <path class="arrow-light" d="M1530 290 L1530 390 L1450 390 L1450 480"/>
+  <text class="note" x="1275" y="375" text-anchor="middle">The endpoint selects one feature module</text>
+
+  <!-- Large feature area with two-by-two module grid -->
+  <rect class="box" x="90" y="480" width="1510" height="625" rx="26"/>
+  <text class="heading" x="130" y="528">Implemented feature modules</text>
+  <text class="body" x="1555" y="528" text-anchor="end">controllers · services · entities · repositories · DTOs</text>
+  <line class="rule" x1="130" y1="552" x2="1555" y2="552"/>
+
+  <rect class="box" x="130" y="590" width="680" height="210" rx="20"/>
+  <rect class="badge" x="165" y="635" width="68" height="68" rx="12"/>
+  <text class="badge-text" x="199" y="670">ID</text>
+  <text class="heading" x="270" y="642">Identity and access</text>
+  <text class="body" x="270" y="682">Accounts, email verification and refresh sessions</text>
+  <text class="package" x="270" y="730">auth · users · security</text>
+  <text class="body" x="270" y="769">Provides the authenticated user and platform roles</text>
+
+  <rect class="box" x="850" y="590" width="680" height="210" rx="20"/>
+  <rect class="badge" x="885" y="635" width="68" height="68" rx="12"/>
+  <text class="badge-text" x="919" y="670">ORG</text>
+  <text class="heading" x="990" y="642">Organization onboarding and tenancy</text>
+  <text class="body" x="990" y="682">Applications, memberships, invitations and roles</text>
+  <text class="package" x="990" y="730">organizationapplications · organizations</text>
+  <text class="body" x="990" y="769">Supplies the verified organization context</text>
+
+  <rect class="box" x="130" y="840" width="680" height="210" rx="20"/>
+  <rect class="badge" x="165" y="885" width="68" height="68" rx="12"/>
+  <text class="badge-text" x="199" y="920">CMP</text>
+  <text class="heading" x="270" y="892">Competition operations</text>
+  <text class="body" x="270" y="932">Lifecycle, participants, resources, sports and results</text>
+  <text class="package" x="270" y="980">competitions · participants · resources · sports</text>
+  <text class="body" x="270" y="1019">Builds the competition and planning data</text>
+
+  <rect class="box" x="850" y="840" width="680" height="210" rx="20"/>
+  <rect class="badge" x="885" y="885" width="68" height="68" rx="12"/>
+  <text class="badge-text" x="919" y="920">SCH</text>
+  <text class="heading" x="990" y="892">Scheduling</text>
+  <text class="body" x="990" y="932">Constraints, disruptions and deterministic generation</text>
+  <text class="package" x="990" y="980">scheduling</text>
+  <text class="body" x="990" y="1019">Persists versioned schedules and assignments</text>
+
+  <!-- Repository path on an isolated right-hand lane -->
+  <path class="arrow" d="M1600 690 L1715 690"/>
+  <path class="arrow-light" d="M2050 290 L2050 490"/>
+
+  <rect class="box-strong" x="1715" y="490" width="590" height="225" rx="22"/>
+  <rect class="badge" x="1755" y="555" width="68" height="68" rx="12"/>
+  <text class="badge-text" x="1789" y="590">JPA</text>
+  <text class="heading" x="1860" y="554">Repository layer</text>
+  <text class="body" x="1860" y="598">Spring Data JPA queries</text>
+  <text class="body" x="1860" y="635">Transactional boundaries and row locks</text>
+  <text class="body" x="1860" y="672">Flyway-managed relational schema</text>
+
+  <path class="arrow" d="M2010 715 L2010 805"/>
+
+  <rect class="box-strong" x="1715" y="805" width="590" height="190" rx="22"/>
+  <rect class="badge" x="1755" y="860" width="68" height="68" rx="12"/>
+  <text class="badge-text" x="1789" y="895">DB</text>
+  <text class="heading" x="1860" y="862">PostgreSQL</text>
+  <text class="body" x="1860" y="905">Transactional domain data</text>
+  <text class="body" x="1860" y="943">Organizations · competitions · schedules</text>
+
+  <!-- Large support cards with aligned text -->
+  <path class="arrow-light" d="M450 1105 L450 1190"/>
+  <path class="arrow-light" d="M1200 1105 L1200 1190"/>
+
+  <rect class="box" x="100" y="1190" width="700" height="310" rx="24"/>
+  <text class="heading" x="145" y="1245">Cross-cutting services</text>
+  <line class="rule" x1="145" y1="1268" x2="755" y2="1268"/>
+  <text class="package" x="145" y="1320">audit</text>
+  <text class="body" x="345" y="1320">Traceability of sensitive operations</text>
+  <text class="package" x="145" y="1368">notifications</text>
+  <text class="body" x="345" y="1368">Persistent in-application alerts</text>
+  <text class="package" x="145" y="1416">exceptions</text>
+  <text class="body" x="345" y="1416">Consistent and safe API errors</text>
+  <text class="package" x="145" y="1464">config</text>
+  <text class="body" x="345" y="1464">Environment and production checks</text>
+
+  <rect class="box-external" x="850" y="1190" width="750" height="310" rx="24"/>
+  <text class="heading" x="895" y="1245">External adapters used by feature services</text>
+  <line class="rule" x1="895" y1="1268" x2="1555" y2="1268"/>
+  <text class="heading" x="895" y="1320">Private storage</text>
+  <text class="body" x="1175" y="1320">Logos and verification documents</text>
+  <text class="heading" x="895" y="1370">Geoapify</text>
+  <text class="body" x="1175" y="1370">Venue address suggestions</text>
+  <text class="heading" x="895" y="1420">SMTP</text>
+  <text class="body" x="1175" y="1420">Verification and invitation emails</text>
+  <text class="note" x="895" y="1470">Email listeners execute after the database transaction commits.</text>
+</svg>
