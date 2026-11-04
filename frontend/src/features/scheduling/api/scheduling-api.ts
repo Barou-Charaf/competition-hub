@@ -11,6 +11,7 @@ export const listSchedules = (competitionId: string) => apiRequest<ApiPage<Sched
 export const getCurrentSchedule = (competitionId: string) => apiRequest<Schedule>(`/api/competitions/${competitionId}/schedules/current`)
 export const approveSchedule = (scheduleId: string) => apiRequest<Schedule>(`/api/schedules/${scheduleId}/approve`, { method: "POST" })
 export const publishSchedule = (scheduleId: string) => apiRequest<Schedule>(`/api/schedules/${scheduleId}/publish`, { method: "POST" })
+export const deleteSchedule = (scheduleId: string) => apiRequest<void>(`/api/schedules/${scheduleId}`, { method: "DELETE" })
 export const listDisruptions = (competitionId: string) => apiRequest<ScheduleDisruption[]>(`/api/competitions/${competitionId}/disruptions`)
 export const createDisruption = (competitionId: string, input: DisruptionInput) => apiRequest<{ id: string }>(`/api/competitions/${competitionId}/disruptions`, { method: "POST", body: JSON.stringify(input) })
 export const reschedule = (competitionId: string) => apiRequest<Schedule>(`/api/competitions/${competitionId}/schedules/reschedule`, { method: "POST" })

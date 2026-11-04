@@ -9,12 +9,13 @@ const mockConfig = vi.fn()
 const mockMatches = vi.fn()
 const mockStandings = vi.fn()
 const mockActivities = vi.fn()
+const mockStart = vi.fn()
 
 vi.mock("@/features/sports/api/sports-api", () => ({
   configureSportsCompetition: vi.fn(), finishMatch: vi.fn(), generateFixtures: vi.fn(),
   getSportsConfig: (...args: unknown[]) => mockConfig(...args),
   getStandings: (...args: unknown[]) => mockStandings(...args),
-  listMatches: (...args: unknown[]) => mockMatches(...args), startMatch: vi.fn(),
+  listMatches: (...args: unknown[]) => mockMatches(...args), startMatch: (...args: unknown[]) => mockStart(...args),
 }))
 vi.mock("@/features/competitions/api/competitions-api", () => ({ listCompetitionActivities: (...args: unknown[]) => mockActivities(...args) }))
 
@@ -27,6 +28,7 @@ describe("sports operations panel", () => {
     mockMatches.mockReset().mockResolvedValue([])
     mockStandings.mockReset().mockResolvedValue([])
     mockActivities.mockReset().mockResolvedValue([])
+    mockStart.mockReset().mockResolvedValue({})
   })
 
   it("shows draft configuration controls to competition managers", async () => {
@@ -62,5 +64,30 @@ describe("sports operations panel", () => {
     expect(screen.getByText("Tied score requires an official decision")).toBeInTheDocument()
     expect(screen.getByRole("option", { name: "golden point" })).toBeInTheDocument()
     expect(screen.getByRole("option", { name: "superiority" })).toBeInTheDocument()
+  })
+
+  it("confirms and sends a controlled early start", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true)
+    const user = userEvent.setup()
+    mockConfig.mockResolvedValue(config)
+    mockMatches.mockResolvedValue([{ id: "match-early", activityId: "activity-early", homeParticipantId: "home-1", homeParticipantName: "Atlas FC", awayParticipantId: "away-1", awayParticipantName: "Rabat United", homeScore: null, awayScore: null, winnerParticipantId: null, winnerParticipantName: null, status: "CREATED", roundNumber: 1, matchNumber: 1, scheduledStartAt: "2026-11-03T11:00:00Z", scheduledEndAt: "2026-11-03T12:30:00Z", actualStartedAt: null, actualEndedAt: null, startAllowed: true, earlyStart: true, startBlockedReason: null, earliestStartAt: null }])
+    mockActivities.mockResolvedValue([{ id: "activity-early", stageId: null, type: "SPORT_MATCH", requiredResourceType: "FIELD", durationMinutes: 90, status: "SCHEDULED", scheduledStart: "2026-11-03T11:00:00Z", scheduledEnd: "2026-11-03T12:30:00Z", assignedResourceId: "resource-1", sequence: 1 }])
+
+    renderWithProviders(<SportsOperationsPanel canManage competition={{ ...competition, status: "SCHEDULE_PUBLISHED" }} />)
+    await user.click(await screen.findByRole("button", { name: "Start early" }))
+
+    expect(window.confirm).toHaveBeenCalled()
+    expect(mockStart).toHaveBeenCalledWith("match-early", true)
+  })
+
+  it("disables starting and explains an unfinished rest period", async () => {
+    mockConfig.mockResolvedValue(config)
+    mockMatches.mockResolvedValue([{ id: "match-rest", activityId: "activity-rest", homeParticipantId: "home-1", homeParticipantName: "Atlas FC", awayParticipantId: "away-1", awayParticipantName: "Rabat United", homeScore: null, awayScore: null, winnerParticipantId: null, winnerParticipantName: null, status: "CREATED", roundNumber: 2, matchNumber: 5, scheduledStartAt: "2026-11-03T11:00:00Z", scheduledEndAt: "2026-11-03T12:30:00Z", actualStartedAt: null, actualEndedAt: null, startAllowed: false, earlyStart: false, startBlockedReason: "Minimum participant rest has not finished.", earliestStartAt: "2026-11-03T10:30:00Z" }])
+    mockActivities.mockResolvedValue([{ id: "activity-rest", stageId: null, type: "SPORT_MATCH", requiredResourceType: "FIELD", durationMinutes: 90, status: "SCHEDULED", scheduledStart: "2026-11-03T11:00:00Z", scheduledEnd: "2026-11-03T12:30:00Z", assignedResourceId: "resource-1", sequence: 5 }])
+
+    renderWithProviders(<SportsOperationsPanel canManage competition={{ ...competition, status: "SCHEDULE_PUBLISHED" }} />)
+
+    expect(await screen.findByText(/Minimum participant rest has not finished/)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Start match" })).toBeDisabled()
   })
 })

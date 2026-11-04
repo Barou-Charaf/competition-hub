@@ -86,6 +86,14 @@ public class Competition {
             throw new IllegalStateException("Schedule cannot be published in this state.");
         status=CompetitionStatus.SCHEDULE_PUBLISHED; updatedAt=now;
     }
+    public void beginCompetition(Instant now) {
+        if (status == CompetitionStatus.SCHEDULE_PUBLISHED) {
+            status = CompetitionStatus.IN_PROGRESS;
+            updatedAt = now;
+        } else if (status != CompetitionStatus.IN_PROGRESS) {
+            throw new IllegalStateException("Competition cannot start in this state.");
+        }
+    }
     private void require(CompetitionStatus expected) {
         if(status!=expected) throw new IllegalStateException("Invalid competition state transition.");
     }

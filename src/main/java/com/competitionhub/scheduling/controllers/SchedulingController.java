@@ -10,6 +10,7 @@ package com.competitionhub.scheduling.controllers;import com.competitionhub.sche
  @GetMapping("/schedules/{id}")public ScheduleResponse get(@AuthenticationPrincipal Jwt j,@PathVariable UUID id){return schedules.get(uid(j),id);}
  @PostMapping("/schedules/{id}/approve")public ScheduleResponse approve(@AuthenticationPrincipal Jwt j,@PathVariable UUID id){return schedules.approve(uid(j),id);}
  @PostMapping("/schedules/{id}/publish")public ScheduleResponse publish(@AuthenticationPrincipal Jwt j,@PathVariable UUID id){return schedules.publish(uid(j),id);}
+ @DeleteMapping("/schedules/{id}")public ResponseEntity<Void>delete(@AuthenticationPrincipal Jwt j,@PathVariable UUID id){schedules.delete(uid(j),id);return ResponseEntity.noContent().build();}
  @PostMapping("/competitions/{c}/disruptions")public ResponseEntity<Map<String,UUID>>disrupt(@AuthenticationPrincipal Jwt j,@PathVariable UUID c,@Valid@RequestBody DisruptionRequest r){return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("id",schedules.disrupt(uid(j),c,r)));}
  @GetMapping("/competitions/{c}/disruptions")public List<DisruptionResponse>disruptions(@AuthenticationPrincipal Jwt j,@PathVariable UUID c){return schedules.disruptions(uid(j),c);}
  @PostMapping("/competitions/{c}/schedules/reschedule")public ScheduleResponse reschedule(@AuthenticationPrincipal Jwt j,@PathVariable UUID c){return schedules.reschedule(uid(j),c);}

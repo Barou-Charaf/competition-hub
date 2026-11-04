@@ -17,8 +17,8 @@ export function listMatches(competitionId: string) {
   return apiRequest<SportMatch[]>(`/api/competitions/${competitionId}/matches`)
 }
 
-export function startMatch(matchId: string) {
-  return apiRequest<SportMatch>(`/api/matches/${matchId}/start`, { method: "POST" })
+export function startMatch(matchId: string, confirmEarlyStart = false) {
+  return apiRequest<SportMatch>(`/api/matches/${matchId}/start`, { method: "POST", body: JSON.stringify({ confirmEarlyStart }) })
 }
 
 export function finishMatch(matchId: string, homeScore: number, awayScore: number, winnerParticipantId?: string, decision?: MatchDecision) {

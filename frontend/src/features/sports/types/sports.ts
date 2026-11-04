@@ -61,6 +61,14 @@ export interface SportMatch {
   status: MatchStatus
   roundNumber: number
   matchNumber: number
+  scheduledStartAt: string | null
+  scheduledEndAt: string | null
+  actualStartedAt: string | null
+  actualEndedAt: string | null
+  startAllowed: boolean
+  earlyStart: boolean
+  startBlockedReason: string | null
+  earliestStartAt: string | null
 }
 
 export interface Standing {
