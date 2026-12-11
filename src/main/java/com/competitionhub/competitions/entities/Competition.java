@@ -94,6 +94,11 @@ public class Competition {
             throw new IllegalStateException("Competition cannot start in this state.");
         }
     }
+    public void finishCompetition(Instant now) {
+        require(CompetitionStatus.IN_PROGRESS);
+        status = CompetitionStatus.FINISHED;
+        updatedAt = now;
+    }
     private void require(CompetitionStatus expected) {
         if(status!=expected) throw new IllegalStateException("Invalid competition state transition.");
     }

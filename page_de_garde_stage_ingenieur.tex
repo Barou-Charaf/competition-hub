@@ -1,0 +1,133 @@
+% =========================================================
+% PAGE DE GARDE — STAGE INGÉNIEUR
+% This file is included from main.tex and is not compiled alone.
+% Keep it next to main.tex.
+% =========================================================
+
+\begin{titlepage}
+    \thispagestyle{empty}
+    \pagestyle{empty}
+
+    % Keeping the complete cover in a single unbreakable block prevents
+    % LaTeX from moving the lower information to a second page. The block
+    % is deliberately shorter than \textheight so its top baseline and
+    % page glue cannot push it onto a new page.
+    \noindent\begin{minipage}[t][0.94\textheight][s]{\textwidth}
+    \begin{center}
+        % Compensate for the report's normal top margin on the cover page.
+        \vspace*{-1.85cm}
+
+        % Official ENSET header supplied with the cover-page template.
+        % The first path keeps compatibility with the original template;
+        % the second path supports the report's images directory.
+        \IfFileExists{logo_enset.png}{%
+            \makebox[\textwidth][c]{%
+                \includegraphics[width=1.18\textwidth,height=2.7cm,keepaspectratio]
+                    {logo_enset.png}%
+            }
+        }{%
+            \IfFileExists{images/ensetLogo.png}{%
+                \makebox[\textwidth][c]{%
+                    \includegraphics[width=1.18\textwidth,height=2.7cm,keepaspectratio]
+                        {images/ensetLogo.png}%
+                }
+            }{%
+                \makebox[\textwidth][c]{%
+                    \fbox{\parbox[c][2.1cm][c]{1.1\textwidth}{\centering
+                        ENSET Mohammedia — Official header logo}}%
+                }
+            }
+        }
+
+        \vspace{0.14cm}
+        {\normalsize\bfseries Département Mathématiques et Informatique\par}
+
+        \vspace{0.42cm}
+        {\large\bfseries Rapport du\par}
+        \vspace{0.08cm}
+        {\LARGE\bfseries\color{primaryblue} Stage Ingénieur\par}
+
+        \vspace{0.38cm}
+        {\normalsize\bfseries Filière :\par}
+        \vspace{0.08cm}
+        {\large\bfseries
+            \guillemotleft{} Génie du Logiciel et des Systèmes Informatiques\\
+            Distribués \guillemotright{}\par}
+
+        \vspace{0.32cm}
+        {\color{primaryblue}\rule{0.92\textwidth}{1.1pt}}
+        \vspace{0.18cm}
+
+        {\large\bfseries\color{primaryblue}
+            \projectname\par}
+        \vspace{0.12cm}
+        {\large\bfseries
+            Design and Development of a Multi-Organization\par
+            Sports Competition Management Platform\par}
+
+        \vspace{0.18cm}
+        {\color{primaryblue}\rule{0.92\textwidth}{1.1pt}}
+
+        \vspace{0.3cm}
+        {\small\bfseries Lieu du stage :\par}
+        \vspace{0.06cm}
+        {\normalsize \hostorganization\par}
+        {\normalsize Béni Mellal, Maroc\par}
+
+        \vspace{0.2cm}
+        \IfFileExists{images/associationLogo.png}{%
+            % Large display with the original aspect ratio preserved.
+            \includegraphics[width=7.5cm]
+                {images/associationLogo.png}%
+        }{%
+            \fbox{\parbox[c][2.6cm][c]{6.2cm}{\centering
+                Logo de l'association}}
+        }
+
+        \vspace{0.16cm}
+        {\small\textbf{Période du stage :}
+        3 juillet 2026 -- 10 septembre 2026\par}
+        \vspace{0.06cm}
+        {\small\textbf{Soutenu le : \defensedate}\par}
+    \end{center}
+
+    \vspace{0.38cm}
+    \begin{center}
+        \small
+        \begin{minipage}[t]{0.44\textwidth}
+            \centering
+            \textbf{Réalisé par :}\\[0.16cm]
+            \studentname
+        \end{minipage}%
+        \hspace{0.05\textwidth}%
+        \begin{minipage}[t]{0.46\textwidth}
+            \centering
+            \textbf{Encadré au sein de l'organisme par :}\\[0.16cm]
+            \internshipsupervisor
+        \end{minipage}
+    \end{center}
+
+    \vfill
+    \begin{center}
+        \small\textbf{Année Universitaire : \academicyear}
+    \end{center}
+
+    \vspace{0.12cm}
+    \noindent\colorbox{primaryblue}{%
+        \parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
+            \centering
+            \color{white}\scriptsize\bfseries
+            \strut ENSET, Avenue Hassan II -- B.P. 159 -- Mohammedia -- Maroc\par
+            \vspace{0.06cm}
+            \strut Tél. : 05 23 32 22 20 / 05 23 32 35 30
+            -- Fax : 05 23 32 25 46
+            -- Site Web : \texttt{www.enset-media.ac.ma}\par
+            \vspace{0.06cm}
+            \strut E-mail : contact@enset-media.ac.ma
+        }%
+    }
+    \end{minipage}
+
+\end{titlepage}
+\pagestyle{fancy}
+
