@@ -8,6 +8,14 @@ public interface CompetitionRepository extends JpaRepository<Competition,UUID>{
          CompetitionStatus excludedStatus,
          java.time.LocalDate expiredOnOrBefore,
          Pageable pageable);
+ @org.springframework.data.jpa.repository.Query("""
+     select c from Competition c where c.visibility = 'PUBLIC' and c.publishedAt is not null
+     and c.status <> 'CANCELLED' and c.endDate > :cutoff
+     and exists (select sc.competitionId from SportsCompetitionConfig sc, Sport s
+         where sc.competitionId = c.id and sc.sportId = s.id and s.code = :sportCode)
+     """)
+ Page<Competition> findPublicBySport(@org.springframework.data.repository.query.Param("sportCode") String sportCode,
+         @org.springframework.data.repository.query.Param("cutoff") java.time.LocalDate cutoff, Pageable pageable);
  @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
  @org.springframework.data.jpa.repository.Query("select c from Competition c where c.id=:id") Optional<Competition> findByIdForUpdate(@org.springframework.data.repository.query.Param("id") UUID id);
 }

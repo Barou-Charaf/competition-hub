@@ -3,6 +3,8 @@ import { Link } from "react-router-dom"
 import { AnimatedContent } from "@/components/animations/animated-content"
 import { Button } from "@/components/ui/button"
 import { useI18n } from "@/features/i18n/i18n-provider"
+import { PhotoCredits } from "@/features/sports/components/photo-credits"
+import { DiscoverySections } from "@/features/discovery/components/discovery-sections"
 import "@/pages/foundation-page.css"
 
 const sports = [
@@ -78,6 +80,8 @@ export function FoundationPage() {
         </div>
       </section>
 
+      <DiscoverySections />
+
       <section className="sports-operations" aria-labelledby="capabilities-title">
         <div className="sports-container sports-operations-grid">
           <AnimatedContent className="sports-operations-intro">
@@ -114,6 +118,7 @@ export function FoundationPage() {
           </div>
         </AnimatedContent>
       </section>
+      <div className="sports-container pb-8"><PhotoCredits /></div>
       <footer className="sports-footer"><div className="sports-container"><span className="sports-footer-mark"><Trophy aria-hidden="true" className="size-4" />Competition Hub</span><p>{t("landing.footer")}</p></div></footer>
     </main>
   )

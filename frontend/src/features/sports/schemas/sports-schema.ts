@@ -2,7 +2,7 @@ import { z } from "zod"
 
 const positiveInteger = (label: string) => z.string().trim().regex(/^\d+$/, `${label} must be a whole number.`).refine((value) => Number(value) > 0, `${label} must be greater than zero.`)
 const nonNegativeInteger = (label: string) => z.string().trim().regex(/^\d+$/, `${label} must be a whole number.`)
-export const combatSportCodes = ["TAEKWONDO", "BOXING", "KICKBOXING", "JUJUTSU", "BRAZILIAN_JIU_JITSU", "KARATE", "JUDO", "MUAY_THAI", "WRESTLING", "MMA", "SAMBO", "WUSHU_SANSHOU"] as const
+export const combatSportCodes = ["TAEKWONDO", "BOXING", "KICKBOXING", "JUJUTSU", "BRAZILIAN_JIU_JITSU", "KARATE", "JUDO", "MUAY_THAI", "WRESTLING", "MMA", "SAMBO", "WUSHU_SANSHOU", "ARM_WRESTLING"] as const
 const sportCodes = ["FOOTBALL", "BASKETBALL", "VOLLEYBALL", "HANDBALL", "TENNIS", ...combatSportCodes] as const
 
 export const sportsConfigSchema = z.object({

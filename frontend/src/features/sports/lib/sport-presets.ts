@@ -50,6 +50,7 @@ export const sportPresets: Record<SportCode, SportPreset> = {
   VOLLEYBALL: { ...standard, label: "Volleyball", matchDurationMinutes: "90", minimumRestMinutes: "60" },
   HANDBALL: { ...standard, label: "Handball", matchDurationMinutes: "60", minimumRestMinutes: "60" },
   TENNIS: { ...standard, label: "Tennis", format: "KNOCKOUT", matchDurationMinutes: "120", minimumRestMinutes: "90" },
+  ARM_WRESTLING: { ...combat, label: "Arm wrestling", rulesetName: "Custom arm wrestling rules", scoringSystem: "POINTS", rounds: "1", roundDurationSeconds: "60", breakDurationSeconds: "0", matchDurationMinutes: "3", minimumRestMinutes: "15", protectiveEquipmentRequired: false },
   TAEKWONDO: { ...combat, label: "Taekwondo", rulesetName: "World Taekwondo Kyorugi", scoringSystem: "POINTS", drawResolution: "GOLDEN_SCORE", matchDurationMinutes: "10", weightDivisions: "Fly, Feather, Light, Welter, Middle, Heavy" },
   BOXING: { ...combat, label: "Boxing", rulesetName: "Boxing competition rules", scoringSystem: "TEN_POINT_MUST", weightDivisions: "Flyweight, Bantamweight, Featherweight, Lightweight, Welterweight, Middleweight, Light heavyweight, Heavyweight" },
   KICKBOXING: { ...combat, label: "Kickboxing", rulesetName: "Kickboxing competition rules", scoringSystem: "TEN_POINT_MUST", weightDivisions: "Featherweight, Lightweight, Welterweight, Middleweight, Light heavyweight, Heavyweight" },
@@ -67,6 +68,7 @@ export const sportPresets: Record<SportCode, SportPreset> = {
 export const sports = (Object.entries(sportPresets) as [SportCode, SportPreset][]).map(([code, preset]) => ({ code, label: preset.label }))
 
 export function recommendedResourceType(code: SportCode) {
+  if (code === "ARM_WRESTLING") return "ARM_WRESTLING_TABLE"
   if (code === "FOOTBALL") return "FIELD"
   if (["BASKETBALL", "VOLLEYBALL", "HANDBALL", "TENNIS"].includes(code)) return "COURT"
   if (["BOXING", "KICKBOXING", "MUAY_THAI"].includes(code)) return "RING"

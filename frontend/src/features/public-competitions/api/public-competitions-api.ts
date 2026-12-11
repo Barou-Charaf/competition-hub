@@ -5,8 +5,8 @@ import type { Schedule } from "@/features/scheduling/types/scheduling"
 import type { SportMatch, Standing } from "@/features/sports/types/sports"
 import type { GuestRegistrationInput, GuestRegistrationOptions, GuestRegistrationStatus } from "@/features/public-competitions/types/public-competition"
 
-export const listPublicCompetitions = (page = 0, size = 12) =>
-  apiRequest<ApiPage<Competition>>(`/api/public/competitions?page=${page}&size=${size}&sort=startDate,asc`)
+export const listPublicCompetitions = (page = 0, size = 12, sport = "") =>
+  apiRequest<ApiPage<Competition>>(`/api/public/competitions?page=${page}&size=${size}&sort=startDate,asc${sport ? `&sport=${encodeURIComponent(sport)}` : ""}`)
 
 export const getPublicCompetition = (slug: string) =>
   apiRequest<Competition>(`/api/public/competitions/${encodeURIComponent(slug)}`)

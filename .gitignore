@@ -133,3 +133,6 @@ $RECYCLE.BIN/
 *.tgz
 *.7z
 *.rar
+
+# Keep documentation out of Git history.
+docs/

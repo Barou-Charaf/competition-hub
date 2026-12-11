@@ -17,6 +17,8 @@ export interface Competition {
   maxParticipants: number | null
   visibility: CompetitionVisibility
   status: CompetitionStatus
+  sportCode?: string | null
+  sportName?: string | null
   version: number
 }
 

@@ -93,3 +93,7 @@ NVD_API_KEY=your-key mvn -Psecurity-scan verify
 Run with the `prod` Spring profile and explicitly provide every production secret and storage location. Production startup fails when it detects the development JWT secret, an insecure refresh cookie, a non-HTTPS frontend origin, temporary document storage, or a development database password.
 
 See [docs/PRODUCTION_SECURITY.md](docs/PRODUCTION_SECURITY.md) and [docs/PHASE_1_ACCEPTANCE.md](docs/PHASE_1_ACCEPTANCE.md) before deployment.
+
+## Sports discovery
+
+See [sports discovery setup and licensing](docs/sports-discovery.md) for the optional TheSportsDB/GNews backend feeds, environment variables, caching budgets, and photograph attribution.
