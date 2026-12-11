@@ -12,7 +12,7 @@ export function PublicLayout() {
       <a className="skip-link" href="#main-content">{t("common.skip")}</a>
       <header className="fixed inset-x-0 top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8">
-          <Link aria-label={t("nav.home")} to="/"><ProductMark /></Link>
+          <Link aria-label={t("nav.home")} to="/"><ProductMark className="[&>span:last-child]:hidden min-[400px]:[&>span:last-child]:inline" /></Link>
           <nav aria-label={t("nav.public")} className="flex items-center gap-1.5">
             <Button asChild className="hidden md:inline-flex" variant="ghost"><Link to="/competitions">{t("nav.competitions")}</Link></Button>
             <LanguageSwitcher compact />
