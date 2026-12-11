@@ -12,6 +12,10 @@ public class CompetitionService{
           CompetitionVisibility.PUBLIC,CompetitionStatus.CANCELLED,expiredOnOrBefore,p)
       .map(CompetitionResponse::from);
  }
+ @Transactional(readOnly=true) public Page<CompetitionResponse> publicList(Pageable p,String sportCode){
+  if(sportCode==null || sportCode.isBlank())return publicList(p);
+  return repository.findPublicBySport(sportCode.trim().toUpperCase(Locale.ROOT),java.time.LocalDate.now(clock).minusDays(3),p).map(CompetitionResponse::from);
+ }
  @Transactional(readOnly=true) public CompetitionResponse publicBySlug(String slug){Competition c=repository.findBySlugAndVisibilityAndPublishedAtIsNotNull(slug,CompetitionVisibility.PUBLIC).orElseThrow(this::publicNotFound);requirePubliclyVisible(c);return CompetitionResponse.from(c);}
  @Transactional public CompetitionResponse update(UUID actor,UUID id,CompetitionRequest r){Competition c=managed(actor,id);try{c.updateDraft(r.name(),r.description(),r.startDate(),r.endDate(),r.registrationStart(),r.registrationEnd(),r.maxParticipants(),r.visibility(),clock.instant());}catch(IllegalStateException e){throw conflict();}return CompetitionResponse.from(c);}
  @Transactional public CompetitionResponse open(UUID a,UUID id){Competition c=managed(a,id);try{c.openRegistration(clock.instant());}catch(IllegalStateException e){throw conflict();}return CompetitionResponse.from(c);}

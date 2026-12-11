@@ -1,7 +1,8 @@
 package com.competitionhub.competitions.controllers;
 
 import com.competitionhub.competitions.dtos.responses.CompetitionResponse;
-import com.competitionhub.competitions.services.CompetitionService;
+import com.competitionhub.competitions.services.PublicCompetitionCatalog;
+import org.springframework.web.bind.annotation.RequestParam;
 import com.competitionhub.scheduling.dtos.responses.ScheduleResponse;
 import com.competitionhub.scheduling.services.SchedulingApplicationService;
 import com.competitionhub.sports.dtos.responses.StandingResponse;
@@ -22,18 +23,18 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/public/competitions")
 @RequiredArgsConstructor
 public class PublicCompetitionController {
-    private final CompetitionService competitions;
+    private final PublicCompetitionCatalog catalog;
     private final SchedulingApplicationService schedules;
     private final SportsService sports;
 
     @GetMapping
-    public Page<CompetitionResponse> list(@PageableDefault Pageable pageable) {
-        return competitions.publicList(pageable);
+    public Page<CompetitionResponse> list(@PageableDefault Pageable pageable, @RequestParam(required = false) String sport) {
+        return catalog.list(pageable, sport);
     }
 
     @GetMapping("/{slug}")
     public CompetitionResponse get(@PathVariable String slug) {
-        return competitions.publicBySlug(slug);
+        return catalog.get(slug);
     }
 
     @GetMapping("/{id}/schedule")

@@ -13,6 +13,8 @@ describe("sport presets", () => {
     expect(recommendedResourceType("BASKETBALL")).toBe("COURT")
     expect(recommendedResourceType("TAEKWONDO")).toBe("MAT")
     expect(recommendedResourceType("BOXING")).toBe("RING")
+    expect(recommendedResourceType("ARM_WRESTLING")).toBe("ARM_WRESTLING_TABLE")
+    expect(sportPresets.ARM_WRESTLING.protectiveEquipmentRequired).toBe(false)
     expect(recommendedResourceType("MMA")).toBe("CAGE")
     expect(recommendedResourceType("WUSHU_SANSHOU")).toBe("LEITAI")
   })
