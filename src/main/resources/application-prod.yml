@@ -5,6 +5,9 @@ springdoc:
     enabled: false
 
 app:
+  integrations:
+    discovery:
+      public-deployment: true
   security:
     refresh:
       cookie-secure: true

@@ -89,6 +89,19 @@ springdoc:
 
 app:
   integrations:
+    discovery:
+      # Optional feeds; no API credentials are sent to the browser.
+      public-deployment: false
+      public-use-permitted: ${SPORTS_CONTENT_PUBLIC_USE_PERMITTED:false}
+      refresh-interval: ${SPORTS_CONTENT_REFRESH_INTERVAL:PT6H}
+      image-rights: ${SPORTS_CONTENT_IMAGE_RIGHTS:classpath:discovery-image-rights.json}
+      league-ids: ${THESPORTSDB_LEAGUE_IDS:4328,4387,4464,4443}
+      thesportsdb:
+        enabled: ${THESPORTSDB_ENABLED:false}
+        api-key: ${THESPORTSDB_API_KEY:}
+      gnews:
+        enabled: ${GNEWS_ENABLED:false}
+        api-key: ${GNEWS_API_KEY:}
     geoapify:
       # Server-side place autocomplete. Keep the real key in the runtime environment.
       api-key: ${GEOAPIFY_API_KEY:}
