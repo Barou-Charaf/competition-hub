@@ -190,6 +190,72 @@ class SportsServiceTest {
     }
 
     @Test
+    void finishesCompetitionAutomaticallyWhenTheLastMatchFinishes() {
+        when(matches.findById(MATCH)).thenReturn(Optional.of(match));
+        when(match.getCompetitionId()).thenReturn(COMPETITION);
+        when(match.getActivityId()).thenReturn(ACTIVITY);
+        when(match.getId()).thenReturn(MATCH);
+        when(match.getMatchStatus()).thenReturn(MatchStatus.FINISHED);
+        when(match.getHomeParticipantId()).thenReturn(HOME);
+        when(match.getAwayParticipantId()).thenReturn(AWAY);
+        when(competitions.requireManage(ACTOR, COMPETITION)).thenReturn(competition);
+        when(competition.getId()).thenReturn(COMPETITION);
+        when(configs.findById(COMPETITION)).thenReturn(Optional.of(config));
+        when(config.getFormat()).thenReturn(CompetitionFormat.ROUND_ROBIN);
+        when(activities.findById(ACTIVITY)).thenReturn(Optional.of(activity));
+        when(matches.findByCompetitionIdOrderByMatchNumber(COMPETITION)).thenReturn(List.of(match));
+        when(participants.findAllById(any())).thenReturn(List.of(home, away));
+        when(home.getId()).thenReturn(HOME);
+        when(away.getId()).thenReturn(AWAY);
+        when(startPolicy.evaluate(match)).thenReturn(new MatchStartPolicy.Eligibility(
+                false, false, null, null, null, null));
+
+        service().finish(ACTOR, MATCH, 2, 1, null, null);
+
+        verify(match).finish(org.mockito.ArgumentMatchers.eq(2), org.mockito.ArgumentMatchers.eq(1),
+                org.mockito.ArgumentMatchers.eq(true), org.mockito.ArgumentMatchers.isNull(),
+                org.mockito.ArgumentMatchers.isNull(), any(java.time.Instant.class));
+        verify(activity).finish();
+        verify(competition).finishCompetition(any(java.time.Instant.class));
+        verify(audit).record(any(), org.mockito.ArgumentMatchers.eq(ACTOR),
+                org.mockito.ArgumentMatchers.eq("COMPETITION_FINISHED"),
+                org.mockito.ArgumentMatchers.eq("COMPETITION"),
+                org.mockito.ArgumentMatchers.eq(COMPETITION));
+    }
+
+    @Test
+    void keepsCompetitionInProgressWhileAnotherMatchIsUnfinished() {
+        SportMatch pendingMatch = org.mockito.Mockito.mock(SportMatch.class);
+        when(matches.findById(MATCH)).thenReturn(Optional.of(match));
+        when(match.getCompetitionId()).thenReturn(COMPETITION);
+        when(match.getActivityId()).thenReturn(ACTIVITY);
+        when(match.getId()).thenReturn(MATCH);
+        when(match.getMatchStatus()).thenReturn(MatchStatus.FINISHED);
+        when(match.getHomeParticipantId()).thenReturn(HOME);
+        when(match.getAwayParticipantId()).thenReturn(AWAY);
+        when(pendingMatch.getMatchStatus()).thenReturn(MatchStatus.CREATED);
+        when(competitions.requireManage(ACTOR, COMPETITION)).thenReturn(competition);
+        when(competition.getId()).thenReturn(COMPETITION);
+        when(configs.findById(COMPETITION)).thenReturn(Optional.of(config));
+        when(config.getFormat()).thenReturn(CompetitionFormat.ROUND_ROBIN);
+        when(activities.findById(ACTIVITY)).thenReturn(Optional.of(activity));
+        when(matches.findByCompetitionIdOrderByMatchNumber(COMPETITION))
+                .thenReturn(List.of(match, pendingMatch));
+        when(participants.findAllById(any())).thenReturn(List.of(home, away));
+        when(home.getId()).thenReturn(HOME);
+        when(away.getId()).thenReturn(AWAY);
+        when(startPolicy.evaluate(match)).thenReturn(new MatchStartPolicy.Eligibility(
+                false, false, null, null, null, null));
+
+        service().finish(ACTOR, MATCH, 2, 1, null, null);
+
+        verify(competition, never()).finishCompetition(any(java.time.Instant.class));
+        verify(audit, never()).record(any(), org.mockito.ArgumentMatchers.eq(ACTOR),
+                org.mockito.ArgumentMatchers.eq("COMPETITION_FINISHED"),
+                org.mockito.ArgumentMatchers.eq("COMPETITION"), any());
+    }
+
+    @Test
     void requiresClosedRegistrationBeforeGeneratingFixtures() {
         when(competitions.requireManage(ACTOR, COMPETITION)).thenReturn(competition);
         when(competition.getStatus()).thenReturn(CompetitionStatus.REGISTRATION_OPEN);

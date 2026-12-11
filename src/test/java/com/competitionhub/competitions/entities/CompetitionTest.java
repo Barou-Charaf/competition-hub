@@ -21,7 +21,20 @@ class CompetitionTest {
         competition.beginScheduling(now.plusSeconds(2));
         competition.markSchedulePublished(now.plusSeconds(3));
         competition.markSchedulePublished(now.plusSeconds(4));
-        assertThat(competition.getStatus()).isEqualTo(CompetitionStatus.SCHEDULE_PUBLISHED);
+        competition.beginCompetition(now.plusSeconds(5));
+        competition.finishCompetition(now.plusSeconds(6));
+        assertThat(competition.getStatus()).isEqualTo(CompetitionStatus.FINISHED);
+        assertThat(competition.getUpdatedAt()).isEqualTo(now.plusSeconds(6));
+    }
+
+    @Test
+    void cannotFinishCompetitionBeforeItHasStarted() {
+        Instant now = Instant.parse("2026-08-30T10:00:00Z");
+        Competition competition = competition(CompetitionVisibility.PRIVATE, now);
+
+        assertThatThrownBy(() -> competition.finishCompetition(now.plusSeconds(1)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Invalid competition state transition");
     }
 
     @Test
