@@ -1,4 +1,5 @@
 import { ArrowRight, Building2, CalendarClock, Flag, ShieldCheck, Trophy, Users } from "lucide-react"
+import { useAuth } from "@/features/auth/components/auth-provider"
 import { Link } from "react-router-dom"
 import { AnimatedContent } from "@/components/animations/animated-content"
 import { Button } from "@/components/ui/button"
@@ -26,7 +27,9 @@ const workflow = [
 ] as const
 
 export function FoundationPage() {
-  const { t } = useI18n()
+  const { t, tr } = useI18n()
+  const { status } = useAuth()
+  const signedIn = status === "authenticated"
 
   return (
     <main className="sports-landing pt-16">
@@ -40,7 +43,7 @@ export function FoundationPage() {
             <p className="sports-hero-description">{t("landing.description")}</p>
             <div className="sports-actions">
               <Button asChild size="lg" className="sports-button"><Link to="/competitions">{t("landing.explore")}<ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180" /></Link></Button>
-              <Button asChild size="lg" variant="outline" className="sports-button-outline"><Link to="/register/organization">{t("landing.host")}</Link></Button>
+              <Button asChild size="lg" variant="outline" className="sports-button-outline"><Link to={signedIn ? "/organizations" : "/register/organization"}>{signedIn ? tr("Open your organizations") : t("landing.host")}</Link></Button>
             </div>
           </div>
           <div className="sports-hero-note">
@@ -88,7 +91,7 @@ export function FoundationPage() {
             <p className="sports-eyebrow text-primary">{t("landing.organizers")}</p>
             <h2 id="capabilities-title">{t("landing.capabilitiesTitle")}</h2>
             <p className="sports-section-description">{t("landing.capabilitiesDescription")}</p>
-            <Link className="sports-text-link" to="/register/organization">{t("landing.host")}<ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180" /></Link>
+            <Link className="sports-text-link" to={signedIn ? "/organizations" : "/register/organization"}>{signedIn ? tr("Open your organizations") : t("landing.host")}<ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180" /></Link>
             <div className="sports-format-tags"><span><Flag aria-hidden="true" />{t("landing.knockout")}</span><span><Trophy aria-hidden="true" />{t("landing.roundRobin")}</span></div>
           </AnimatedContent>
           <div className="sports-capabilities">
@@ -114,7 +117,7 @@ export function FoundationPage() {
           <div className="sports-cta">
             <div className="sports-cta-mark" aria-hidden="true"><Trophy /></div>
             <div className="sports-cta-copy"><p className="sports-eyebrow">{t("landing.ready")}</p><h2>{t("landing.ctaTitle")}</h2><p>{t("landing.ctaDescription")}</p></div>
-            <div className="sports-cta-actions"><Button asChild size="lg" className="sports-button"><Link to="/register">{t("landing.createAccount")}<ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180" /></Link></Button><Link className="sports-sign-in" to="/login">{t("nav.signIn")}<ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180" /></Link></div>
+            <div className="sports-cta-actions">{status === "authenticated" ? <Button asChild size="lg" className="sports-button"><Link to="/dashboard">{tr("Access workspace")}<ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180" /></Link></Button> : status === "anonymous" ? <><Button asChild size="lg" className="sports-button"><Link to="/register">{t("landing.createAccount")}<ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180" /></Link></Button><Link className="sports-sign-in" to="/login">{t("nav.signIn")}<ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180" /></Link></> : null}</div>
           </div>
         </AnimatedContent>
       </section>

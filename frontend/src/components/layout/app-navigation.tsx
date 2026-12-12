@@ -1,4 +1,4 @@
-import { Bell, Building2, ClipboardCheck, ClipboardList, Gauge, LayoutDashboard, ShieldCheck, UserRound, UsersRound } from "lucide-react"
+import { Home, Bell, Building2, ClipboardCheck, ClipboardList, Gauge, LayoutDashboard, ShieldCheck, UserRound, UsersRound } from "lucide-react"
 import { NavLink } from "react-router-dom"
 import { ProductMark } from "@/components/common/product-mark"
 import { useAuth } from "@/features/auth/components/auth-provider"
@@ -16,11 +16,12 @@ const links = [
 
 export function AppNavigation({ onNavigate }: { onNavigate?: () => void }) {
   const { user } = useAuth()
-  const { t } = useI18n()
+  const { t, tr } = useI18n()
   return (
     <div className="flex h-full flex-col">
       <div className="px-2 pb-7"><ProductMark /></div>
       <nav aria-label={t("nav.application")} className="space-y-1">
+        <NavLink end to="/" onClick={onNavigate} className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"><Home aria-hidden="true" className="size-4" />{tr("Back to home")}</NavLink>
         {links.map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} onClick={onNavigate}
             className={({ isActive }) => cn("flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground", isActive && "bg-accent text-foreground")}>

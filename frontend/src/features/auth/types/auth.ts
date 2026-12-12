@@ -8,6 +8,7 @@ export interface AuthUser {
   enabled: boolean
   platformRoles: PlatformRole[]
   createdAt: string
+  hasProfilePhoto?: boolean
   updatedAt: string
 }
 

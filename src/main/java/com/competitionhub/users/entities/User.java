@@ -61,6 +61,9 @@ public class User {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Column(name = "profile_photo_key", length = 500)
+    private String profilePhotoKey;
+
     @Version
     @Column(nullable = false)
     private long version;
@@ -106,6 +109,11 @@ public class User {
             this.name = updatedName;
             this.updatedAt = requireNonPastUpdate(now);
         }
+    }
+
+    public void updateProfilePhoto(String storageKey, Instant now) {
+        this.profilePhotoKey = storageKey;
+        this.updatedAt = requireNonPastUpdate(now);
     }
 
     public void changePassword(String passwordHash, Instant now) {

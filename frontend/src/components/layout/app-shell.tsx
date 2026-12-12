@@ -1,3 +1,4 @@
+import { ProfileAvatar } from "@/features/profile/components/profile-avatar"
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu"
 import { ChevronDown, LoaderCircle, LogOut, Menu, UserRound } from "lucide-react"
 import { Link, Outlet } from "react-router-dom"
@@ -37,8 +38,8 @@ export function AppShell() {
             <NotificationMenu />
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
-                <button type="button" className="ms-1 flex items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  <span className="grid size-8 place-items-center rounded-full bg-primary/15 text-sm font-semibold text-primary">{user?.name.charAt(0).toUpperCase()}</span>
+                <button type="button" aria-label={t("nav.profile")} className="ms-1 flex items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <ProfileAvatar user={user} />
                   <span className="hidden sm:block"><span className="block max-w-36 truncate text-sm font-medium">{user?.name}</span><span className="block max-w-36 truncate text-xs text-muted-foreground">{user?.email}</span></span>
                   <ChevronDown aria-hidden="true" className="hidden size-4 text-muted-foreground sm:block" />
                 </button>
