@@ -83,6 +83,6 @@ export function VenueAutocomplete({ organizationId, onSelect }: VenueAutocomplet
       </button>)}
     </div>}
 
-    <p className="text-[11px] text-muted-foreground"><a className="underline-offset-2 hover:underline" href="https://www.geoapify.com/" rel="noreferrer" target="_blank"><T>Powered by Geoapify</T></a></p>
+    <p className="text-[0.6875rem] text-muted-foreground"><a className="underline-offset-2 hover:underline" href="https://www.geoapify.com/" rel="noreferrer" target="_blank"><T>Powered by Geoapify</T></a></p>
   </div>
 }

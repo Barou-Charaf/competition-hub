@@ -29,7 +29,7 @@ export function PublicStandingsTable({ rows, showPositions }: { rows: Standing[]
 
   return <div className="overflow-hidden rounded-xl border bg-background/60">
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[680px] text-sm" aria-label={tr("Standings")}>
+      <table className="w-full min-w-[42.5rem] text-sm" aria-label={tr("Standings")}>
         <thead className="border-b bg-muted/30 text-xs font-medium uppercase tracking-wide text-muted-foreground">
           <tr>
             {showPositions && <th className="w-20 px-5 py-3 text-start">#</th>}

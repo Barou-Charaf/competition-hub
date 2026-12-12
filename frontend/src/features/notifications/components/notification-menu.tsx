@@ -40,7 +40,7 @@ export function NotificationMenu() {
       <DropdownMenu.Trigger asChild>
         <Button aria-label={unreadCount ? `View notifications, ${unreadCount} unread` : "View notifications"} className="relative" size="icon" variant="ghost">
           <Bell aria-hidden="true" className="size-4" />
-          {unreadCount > 0 && <span className="absolute right-0.5 top-0.5 grid min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-4 text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}
+          {unreadCount > 0 && <span className="absolute right-0.5 top-0.5 grid min-w-4 place-items-center rounded-full bg-destructive px-1 text-[0.625rem] font-bold leading-4 text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}
         </Button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
@@ -55,7 +55,7 @@ export function NotificationMenu() {
             {recent.data?.content.map((notification) => (
               <DropdownMenu.Item key={notification.id} onSelect={() => void open(notification)} className={cn("flex cursor-default items-start gap-3 rounded-lg px-3 py-3 outline-none focus:bg-accent", !notification.read && "bg-primary/[0.06]") }>
                 <span className={cn("mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg", notificationIconTone(notification.type))}><Bell className="size-4" /></span>
-                <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><span className="truncate text-sm font-medium">{notification.title}</span>{!notification.read && <span className="size-1.5 shrink-0 rounded-full bg-primary" />}</span><span className="mt-0.5 line-clamp-2 text-xs leading-5 text-muted-foreground">{notification.message}</span><span className="mt-1 block text-[11px] text-muted-foreground">{notificationTime(notification.createdAt)}</span></span>
+                <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><span className="truncate text-sm font-medium">{notification.title}</span>{!notification.read && <span className="size-1.5 shrink-0 rounded-full bg-primary" />}</span><span className="mt-0.5 line-clamp-2 text-xs leading-5 text-muted-foreground">{notification.message}</span><span className="mt-1 block text-[0.6875rem] text-muted-foreground">{notificationTime(notification.createdAt)}</span></span>
                 {notificationDestination(notification) && <ChevronRight className="mt-2 size-4 shrink-0 text-muted-foreground" />}
               </DropdownMenu.Item>
             ))}

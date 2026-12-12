@@ -18,7 +18,7 @@ export function OrganizationSwitcher() {
     <DropdownMenu.Trigger asChild>
       <button type="button" className="ms-2 flex min-w-0 max-w-64 items-center gap-2 rounded-md border bg-card/60 px-3 py-2 text-start text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
         <Building2 className="size-4 shrink-0 text-primary" />
-        <span className="min-w-0 flex-1"><span className="block truncate font-medium">{current?.organization.name ?? <T>Choose organization</T>}</span>{current && <span className="block truncate text-[11px] capitalize text-muted-foreground"><EnumText stripPrefix="ORGANIZATION_" value={current.membership.role} /></span>}</span>
+        <span className="min-w-0 flex-1"><span className="block truncate font-medium">{current?.organization.name ?? <T>Choose organization</T>}</span>{current && <span className="block truncate text-[0.6875rem] capitalize text-muted-foreground"><EnumText stripPrefix="ORGANIZATION_" value={current.membership.role} /></span>}</span>
         <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
       </button>
     </DropdownMenu.Trigger>
