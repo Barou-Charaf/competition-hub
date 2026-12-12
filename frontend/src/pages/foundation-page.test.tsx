@@ -12,3 +12,5 @@ describe("landing page", () => {
     expect(screen.getAllByRole("link", { name: "Sign in" }).length).toBeGreaterThan(0)
   })
 })
+
+vi.mock("@/features/auth/components/auth-provider", () => ({ useAuth: () => ({ status: "anonymous", user: null }) }))

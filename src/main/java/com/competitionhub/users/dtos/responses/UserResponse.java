@@ -14,7 +14,8 @@ public record UserResponse(
         boolean enabled,
         Set<PlatformRole> platformRoles,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        boolean hasProfilePhoto) {
 
     public UserResponse {
         platformRoles = Set.copyOf(platformRoles);
@@ -29,6 +30,7 @@ public record UserResponse(
                 user.isEnabled(),
                 user.getPlatformRoles(),
                 user.getCreatedAt(),
-                user.getUpdatedAt());
+                user.getUpdatedAt(),
+                user.getProfilePhotoKey() != null);
     }
 }

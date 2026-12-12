@@ -15,3 +15,17 @@ export function changePassword(currentPassword: string, newPassword: string) {
     retryAuthentication: false,
   })
 }
+
+export function getProfilePhoto({ signal }: { signal?: AbortSignal } = {}) {
+  return apiRequest<Blob>("/api/me/photo", { signal })
+}
+
+export function uploadProfilePhoto(file: File) {
+  const body = new FormData()
+  body.append("file", file)
+  return apiRequest<AuthUser>("/api/me/photo", { method: "POST", body })
+}
+
+export function removeProfilePhoto() {
+  return apiRequest<AuthUser>("/api/me/photo", { method: "DELETE" })
+}

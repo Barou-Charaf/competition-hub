@@ -26,7 +26,7 @@ export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams] = useSearchParams()
-  const { establishSession, bootstrapError } = useAuth()
+  const { establishSession } = useAuth()
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null)
   const form = useForm<LoginFormValues>({ resolver: zodResolver(loginSchema), defaultValues: { email: "", password: "" } })
   const mutation = useMutation({ mutationFn: login })
@@ -57,7 +57,6 @@ export function LoginPage() {
         <Field label={t("auth.password")} htmlFor="login-password" error={form.formState.errors.password?.message}>
           <PasswordInput id="login-password" autoComplete="current-password" aria-invalid={!!form.formState.errors.password} {...form.register("password")} />
         </Field>
-        {bootstrapError && <Alert><AlertTitle>{t("auth.backendUnavailable")}</AlertTitle><AlertDescription>{bootstrapError} {t("auth.retry")}</AlertDescription></Alert>}
         {mutation.isError && (
           <Alert className="border-destructive/35 bg-destructive/5">
             <AlertTitle>{unverifiedEmail ? t("auth.verificationRequired") : t("auth.signInFailed")}</AlertTitle>

@@ -1,3 +1,4 @@
+import { workspaceFr, workspaceAr } from "@/features/i18n/workspace-phrases"
 import { discoveryFr, discoveryAr } from "@/features/i18n/discovery-phrases"
 import type { Locale } from "@/features/i18n/i18n-provider"
 import { featurePhrasesAr } from "@/features/i18n/feature-phrases-ar"
@@ -40,6 +41,6 @@ const ar: PhraseCatalog = {
 }
 
 export const phraseMessages: Record<Exclude<Locale, "en">, PhraseCatalog> = {
-  fr: { ...fr, ...featurePhrasesFr, ...formPhrasesFr, ...discoveryFr },
-  ar: { ...ar, ...featurePhrasesAr, ...formPhrasesAr, ...discoveryAr },
+  fr: { ...fr, ...featurePhrasesFr, ...formPhrasesFr, ...discoveryFr, ...workspaceFr },
+  ar: { ...ar, ...featurePhrasesAr, ...formPhrasesAr, ...discoveryAr, ...workspaceAr },
 }

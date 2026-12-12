@@ -12,3 +12,5 @@ describe("public foundation", () => {
     }
   })
 })
+
+vi.mock("@/features/auth/components/auth-provider", () => ({ useAuth: () => ({ status: "anonymous", user: null }) }))

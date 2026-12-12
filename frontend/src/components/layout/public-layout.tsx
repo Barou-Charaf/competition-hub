@@ -1,3 +1,5 @@
+import { useAuth } from "@/features/auth/components/auth-provider"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Link, Outlet } from "react-router-dom"
 import { ProductMark } from "@/components/common/product-mark"
 import { ThemeToggle } from "@/components/theme/theme-toggle"
@@ -6,7 +8,8 @@ import { useI18n } from "@/features/i18n/i18n-provider"
 import { LanguageSwitcher } from "@/features/i18n/language-switcher"
 
 export function PublicLayout() {
-  const { t } = useI18n()
+  const { t, tr } = useI18n()
+  const { status } = useAuth()
   return (
     <div className="min-h-screen bg-background text-foreground">
       <a className="skip-link" href="#main-content">{t("common.skip")}</a>
@@ -17,8 +20,7 @@ export function PublicLayout() {
             <Button asChild className="hidden md:inline-flex" variant="ghost"><Link to="/competitions">{t("nav.competitions")}</Link></Button>
             <LanguageSwitcher compact />
             <ThemeToggle />
-            <Button asChild className="hidden sm:inline-flex" variant="ghost"><Link to="/login">{t("nav.signIn")}</Link></Button>
-            <Button asChild><Link to="/register">{t("nav.getStarted")}</Link></Button>
+            {status === "authenticated" ? <Button asChild><Link to="/dashboard">{tr("Access workspace")}</Link></Button> : status === "anonymous" ? <><Button asChild className="hidden sm:inline-flex" variant="ghost"><Link to="/login">{t("nav.signIn")}</Link></Button><Button asChild><Link to="/register">{t("nav.getStarted")}</Link></Button></> : <Skeleton className="h-9 w-28" aria-label={tr("Checking your session")} />}
           </nav>
         </div>
       </header>

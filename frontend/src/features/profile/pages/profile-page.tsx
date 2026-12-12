@@ -1,3 +1,4 @@
+import { ProfilePhotoEditor } from "@/features/profile/components/profile-photo-editor"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation } from "@tanstack/react-query"
 import { CheckCircle2, KeyRound, LoaderCircle, LockKeyhole, Mail, Save, ShieldCheck, UserRound } from "lucide-react"
@@ -64,6 +65,8 @@ export function ProfilePage() {
       <h1 className="mt-1 text-3xl font-semibold tracking-tight"><T>Profile and security</T></h1>
       <p className="mt-2 max-w-2xl text-muted-foreground"><T>Manage the personal identity used across organizations, competitions, registrations, and staff assignments.</T></p>
     </header>
+
+    <ProfilePhotoEditor />
 
     <section className="grid gap-4 rounded-xl border bg-card/60 p-6 sm:grid-cols-2 lg:grid-cols-4">
       <div className="sm:col-span-2"><p className="text-xs text-muted-foreground"><T>Account email</T></p><p className="mt-1 flex items-center gap-2 font-medium"><Mail className="size-4 text-primary" />{user.email}</p></div>
