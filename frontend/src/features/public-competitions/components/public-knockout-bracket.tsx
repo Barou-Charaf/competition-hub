@@ -94,7 +94,7 @@ function MatchCard({ assignment, label, match, matchesById, position }: {
     className={cn("absolute z-10 rounded-xl border bg-card p-3 shadow-sm", label === tr("Final") && "border-primary/40 shadow-md shadow-primary/10")}
     style={{ height: CARD_HEIGHT, left: position.x, top: position.y, transform: "translateX(-50%)", width: CARD_WIDTH }}
   >
-    <div className="flex items-center justify-between gap-3 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+    <div className="flex items-center justify-between gap-3 text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground">
       <span className="flex items-center gap-1.5">{label === tr("Final") && <Trophy className="size-3.5 text-primary" />}{label}</span>
       <span>{tr("Match")} {formatNumber(match.matchNumber)}</span>
     </div>

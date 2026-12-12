@@ -74,6 +74,14 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+/* Compact desktop density: rem-based typography and layout render at 80%
+   of their original size. Keep mobile sizing and user browser zoom intact. */
+@media (min-width: 64rem) {
+  html {
+    font-size: 80%;
+  }
+}
+
 * {
   border-color: var(--border);
 }
